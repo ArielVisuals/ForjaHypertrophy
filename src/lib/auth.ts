@@ -18,6 +18,7 @@ import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2";
 import { createHash, randomBytes } from "node:crypto";
 import { eq, and, isNull, gt } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { avatarUrlSql } from "@/lib/db/helpers";
 import { users, sessions, emailTokens } from "@/lib/db/schema";
 
 export type AppUser = typeof users.$inferSelect;
@@ -121,7 +122,25 @@ export async function destroySession(context: APIContext): Promise<void> {
 }
 
 async function loadUser(userId: string): Promise<AppUser | null> {
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const [user] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      displayName: users.displayName,
+      username: users.username,
+      avatarUrl: avatarUrlSql(),
+      bio: users.bio,
+      role: users.role,
+      coachId: users.coachId,
+      onboardingCompleted: users.onboardingCompleted,
+      passwordHash: users.passwordHash,
+      emailVerifiedAt: users.emailVerifiedAt,
+      createdAt: users.createdAt,
+      updatedAt: users.updatedAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
   return user ?? null;
 }
 

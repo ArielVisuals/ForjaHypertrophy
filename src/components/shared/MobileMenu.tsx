@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { signOut } from "@/lib/signOut";
 
 interface MobileMenuProps {
@@ -84,43 +84,61 @@ const NAV = [
 
 export function MobileMenu({ currentPath, user, isSignedIn, isCoach = false }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   if (!isSignedIn) return null;
 
   return (
     <>
       {/* ── Bottom bar ── */}
-      <nav className="md:hidden fixed bottom-4 left-3 right-3 z-50">
-        <div className="bg-black/75 backdrop-blur-xl rounded-[1.75rem] border border-white/10 shadow-2xl p-1.5">
+      <nav
+        aria-label="Navegación móvil"
+        className="md:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 z-50"
+      >
+        <div className="bg-black/80 backdrop-blur-xl rounded-[1.75rem] border border-white/10 shadow-2xl p-1.5">
           <div className={`grid gap-0.5 ${isCoach ? "grid-cols-3" : "grid-cols-6"}`}>
             {(isCoach ? NAV_COACH : NAV).map(item => {
               const active = currentPath === item.href;
               const activeClass = active
                 ? item.accent ?? "text-white bg-white/10"
-                : "text-white/35 hover:text-white/60";
+                : "text-white/60 hover:text-white";
               return (
                 <a
                   key={item.href}
                   href={item.href}
-                  className={`flex flex-col items-center justify-center rounded-2xl transition-all ${isCoach ? "gap-1.5 py-3.5" : "gap-1 py-2.5"} ${activeClass}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`min-h-[44px] flex flex-col items-center justify-center rounded-2xl transition-colors ${isCoach ? "gap-1.5 py-3" : "gap-1 py-2"} ${activeClass}`}
                 >
                   {isCoach ? <span className="[&>svg]:w-[22px] [&>svg]:h-[22px]">{item.icon}</span> : item.icon}
-                  <span className={`font-black uppercase ${isCoach ? "text-[9px] tracking-widest" : "text-[7px] tracking-tight"}`}>{item.label}</span>
+                  <span className={`font-black uppercase ${isCoach ? "text-[11px] tracking-widest" : "text-[10px] tracking-tight"}`}>{item.label}</span>
                 </a>
               );
             })}
 
             {/* MENU button */}
             <button
+              type="button"
               onClick={() => setOpen(true)}
-              className={`flex flex-col items-center justify-center rounded-2xl transition-all ${isCoach ? "gap-1.5 py-3.5" : "gap-1 py-2.5"} ${open ? "text-white bg-white/10" : "text-white/35 hover:text-white/60"}`}
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              aria-label="Abrir menú"
+              className={`min-h-[44px] flex flex-col items-center justify-center rounded-2xl transition-colors ${isCoach ? "gap-1.5 py-3" : "gap-1 py-2"} ${open ? "text-white bg-white/10" : "text-white/60 hover:text-white"}`}
             >
-              <svg className={isCoach ? "w-[22px] h-[22px]" : "w-[18px] h-[18px]"} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className={isCoach ? "w-[22px] h-[22px]" : "w-[18px] h-[18px]"} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="5"  r="1.4" fill="currentColor" stroke="none" />
                 <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
                 <circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none" />
               </svg>
-              <span className={`font-black uppercase ${isCoach ? "text-[9px] tracking-widest" : "text-[7px] tracking-tight"}`}>MENÚ</span>
+              <span className={`font-black uppercase ${isCoach ? "text-[11px] tracking-widest" : "text-[10px] tracking-tight"}`}>MENÚ</span>
             </button>
           </div>
         </div>
@@ -136,7 +154,7 @@ export function MobileMenu({ currentPath, user, isSignedIn, isCoach = false }: M
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
+              transition={{ duration: shouldReduceMotion ? 0.05 : 0.2 }}
               className="md:hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
               onClick={() => setOpen(false)}
             />
@@ -144,11 +162,14 @@ export function MobileMenu({ currentPath, user, isSignedIn, isCoach = false }: M
             {/* Sheet */}
             <motion.div
               key="sheet"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.38 }}
-              className="md:hidden fixed bottom-0 left-0 right-0 z-[70] bg-[#0A0A0B] border-t border-x border-white/10 rounded-t-[2.5rem] shadow-[0_-24px_60px_rgba(0,0,0,0.6)]"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú de navegación"
+              initial={shouldReduceMotion ? { opacity: 0 } : { y: "100%" }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={{ ease: [0.32, 0.72, 0, 1], duration: shouldReduceMotion ? 0.05 : 0.26 }}
+              className="md:hidden fixed bottom-0 left-0 right-0 z-[70] bg-[#0A0A0B] border-t border-x border-white/10 rounded-t-[2rem] shadow-[0_-24px_60px_rgba(0,0,0,0.6)] overscroll-contain pb-[env(safe-area-inset-bottom)]"
             >
               {/* Handle */}
               <div className="flex justify-center pt-4 pb-1">

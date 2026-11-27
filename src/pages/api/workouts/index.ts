@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { createWorkout, completeWorkout, getWeeklyVolumeByMuscle, getWorkoutHistory, getStrengthTimeline, getMuscleRecovery, deleteWorkout, getSessionSets, getOwnedSession, updateWorkout } from "@/lib/db/workouts";
-import { analyzeWorkout, type WorkoutExercise } from "@/lib/gemini";
+import { analyzeWorkout, type WorkoutExercise } from "@/lib/ai";
 import { requireUser } from "@/lib/auth";
+import { isRateLimited } from "@/lib/rateLimit";
 import { db } from "@/lib/db";
 import { workoutSessions, workoutSets, exercises as exercisesTable } from "@/lib/db/schema";
 import { eq, and, isNull, desc, ne } from "drizzle-orm";
@@ -197,14 +198,16 @@ export const POST: APIRoute = async (context) => {
           exerciseMap.get(s.exerciseName)!.sets.push({ weightKg: s.weightKg, reps: s.reps, rpe: s.rpe });
         }
 
-        // 3. Call El Arquitecto — awaited so summary screen receives analysis immediately
-        analysis = await analyzeWorkout({
-          sessionName: sessionName ?? session?.name ?? "Sesión",
-          durationMinutes: duration,
-          overallRpe,
-          notes: notes ?? null,
-          exercises: Array.from(exerciseMap.values()),
-        });
+        // 3. Call El Arquitecto — rate limited per user so it never burns LLM quota
+        if (!isRateLimited(`ai-workout:${user.id}`, 10, 60 * 60 * 1000)) {
+          analysis = await analyzeWorkout({
+            sessionName: sessionName ?? session?.name ?? "Sesión",
+            durationMinutes: duration,
+            overallRpe,
+            notes: notes ?? null,
+            exercises: Array.from(exerciseMap.values()),
+          });
+        }
 
         // 4. Persist analysis alongside the session
         if (analysis) await updateWorkout(sessionId, { analysisSummary: analysis });

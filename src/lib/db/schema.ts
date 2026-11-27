@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, integer, decimal, boolean, jsonb, date, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, integer, decimal, boolean, jsonb, date, index, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 // Tabla de usuarios — identidad propia de la app (email + contraseña).
 // Ids nuevos son uuid; las cuentas de la era Clerk conservan su id original.
@@ -32,7 +32,9 @@ export const emailTokens = pgTable("email_tokens", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("email_tokens_user_idx").on(t.userId),
+]);
 
 // Sesiones de auth propia: el refresh token viaja opaco en cookie httpOnly
 // y aqui solo se guarda su hash (sha256). Rotacion en cada refresh; revocable.
@@ -45,7 +47,9 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("sessions_user_idx").on(t.userId),
+]);
 
 // Cuestionario de Evaluacion Inicial — una sola vez por usuario al crear cuenta.
 // Secciones en jsonb para poder iterar preguntas sin migraciones; `version`
@@ -101,7 +105,10 @@ export const workoutSessions = pgTable("workout_sessions", {
   notes: text("notes"),
   analysisSummary: text("analysis_summary"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("workout_sessions_user_started_idx").on(t.userId, t.startedAt),
+  index("workout_sessions_user_date_idx").on(t.userId, t.date),
+]);
 
 // Tabla de sets
 export const workoutSets = pgTable("workout_sets", {
@@ -119,7 +126,10 @@ export const workoutSets = pgTable("workout_sets", {
   rpe: integer("rpe"),
   completed: boolean("completed").default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("workout_sets_session_idx").on(t.workoutSessionId),
+  index("workout_sets_exercise_idx").on(t.exerciseId),
+]);
 
 // Tabla de templates de workout
 export const workoutTemplates = pgTable("workout_templates", {
@@ -129,7 +139,9 @@ export const workoutTemplates = pgTable("workout_templates", {
   description: text("description"),
   exercises: jsonb("exercises").notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("workout_templates_user_idx").on(t.userId),
+]);
 
 // Tabla de programas de entrenamiento (Mesociclos)
 export const trainingPrograms = pgTable("training_programs", {
@@ -150,7 +162,9 @@ export const trainingPrograms = pgTable("training_programs", {
   createdBy: text("created_by"), // coach autor; NULL para plantillas maestras del seed
 
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("training_programs_user_active_idx").on(t.userId, t.active),
+]);
 
 // Dias de un programa (0=Dom ... 6=Sab). Los dias de descanso se guardan con isRest.
 export const programDays = pgTable("program_days", {
@@ -162,7 +176,9 @@ export const programDays = pgTable("program_days", {
   name: text("name").notNull(),
   shortName: text("short_name").notNull(),
   isRest: boolean("is_rest").notNull().default(false),
-});
+}, (t) => [
+  index("program_days_program_idx").on(t.programId),
+]);
 
 // Prescripcion de ejercicios de cada dia
 export const programExercises = pgTable("program_exercises", {
@@ -177,7 +193,9 @@ export const programExercises = pgTable("program_exercises", {
   repRange: text("rep_range").notNull(),
   rirTarget: integer("rir_target"),
   notes: text("notes"),
-});
+}, (t) => [
+  index("program_exercises_day_idx").on(t.programDayId),
+]);
 
 // Tabla de medidas corporales (Expandida para Hypertrofia)
 export const bodyMeasurements = pgTable("body_measurements", {
@@ -219,7 +237,9 @@ export const bodyMeasurements = pgTable("body_measurements", {
 
   measuredAt: timestamp("measured_at", { withTimezone: true }).defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("body_measurements_user_measured_idx").on(t.userId, t.measuredAt),
+]);
 
 // Plan alimenticio asignado por el entrenador a un atleta
 export const mealPlans = pgTable("meal_plans", {
@@ -238,7 +258,9 @@ export const mealPlans = pgTable("meal_plans", {
   fatsG: integer("fats_g").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("meal_plans_assigned_active_idx").on(t.assignedTo, t.active),
+]);
 
 // Comidas del plan, agrupadas por franja del dia
 export const mealPlanMeals = pgTable("meal_plan_meals", {
@@ -256,7 +278,9 @@ export const mealPlanMeals = pgTable("meal_plan_meals", {
   proteinG: decimal("protein_g", { precision: 6, scale: 2 }),
   carbsG: decimal("carbs_g", { precision: 6, scale: 2 }),
   fatsG: decimal("fats_g", { precision: 6, scale: 2 }),
-});
+}, (t) => [
+  index("meal_plan_meals_plan_idx").on(t.mealPlanId),
+]);
 
 // Tabla de logs de nutrición
 export const nutritionLogs = pgTable("nutrition_logs", {
@@ -271,7 +295,9 @@ export const nutritionLogs = pgTable("nutrition_logs", {
   mealPlanMealId: uuid("meal_plan_meal_id").references(() => mealPlanMeals.id, { onDelete: "set null" }),
   loggedAt: timestamp("logged_at", { withTimezone: true }).defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("nutrition_logs_user_logged_idx").on(t.userId, t.loggedAt),
+]);
 
 // Tabla de objetivos nutricionales (Metas diarias)
 export const nutritionTargets = pgTable("nutrition_targets", {
@@ -283,7 +309,9 @@ export const nutritionTargets = pgTable("nutrition_targets", {
   fatsG: integer("fats_g").notNull().default(70),
   active: boolean("active").default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("nutrition_targets_user_active_idx").on(t.userId, t.active),
+]);
 
 // Tabla de comidas frecuentes (Staples)
 export const nutritionStaples = pgTable("nutrition_staples", {
@@ -295,7 +323,9 @@ export const nutritionStaples = pgTable("nutrition_staples", {
   carbsG: decimal("carbs_g", { precision: 6, scale: 2 }),
   fatsG: decimal("fats_g", { precision: 6, scale: 2 }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  index("nutrition_staples_user_idx").on(t.userId),
+]);
 
 // Listas de supermercado
 export const shoppingLists = pgTable("shopping_lists", {
@@ -338,7 +368,10 @@ export const friendships = pgTable("friendships", {
   status: text("status").notNull().default("pending"), // 'pending' | 'accepted' | 'blocked'
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  uniqueIndex("friendships_pair_uniq").on(t.requesterId, t.addresseeId),
+  index("friendships_addressee_status_idx").on(t.addresseeId, t.status),
+]);
 
 // Records personales de cada atleta por ejercicio.
 // Se actualiza automáticamente cuando un set supera el estimatedMax anterior.
@@ -358,7 +391,9 @@ export const personalRecords = pgTable("personal_records", {
   workoutSetId: uuid("workout_set_id").references(() => workoutSets.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-});
+}, (t) => [
+  uniqueIndex("personal_records_user_exercise_uniq").on(t.userId, t.exerciseId),
+]);
 
 // Tabla base para el futuro sistema de rangos por ejercicio.
 // Se crea ahora vacía; los valores concretos se añaden en una segunda fase

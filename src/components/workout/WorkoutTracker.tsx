@@ -10,53 +10,10 @@ import { ExerciseHistoryDrawer } from "./ExerciseHistoryDrawer";
 import { TechniqueModal } from "@/components/shared/TechniqueModal";
 import NumberTicker from "../ui/NumberTicker";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { ArchitectMarkdown } from "./ArchitectReport";
 import { MUSCLE_GROUP_LABELS } from "@/lib/constants/programs";
 import type { ScheduleDay } from "@/lib/db/programs";
 import type { MuscleGroup } from "@/types/workout";
-
-// Lightweight Markdown renderer for El Arquitecto output
-function parseBold(text: string): ReactNode[] {
-  return text.split(/\*\*(.*?)\*\*/g).map((part, i) =>
-    i % 2 === 1
-      ? <strong key={i} style={{ color: "rgba(255,255,255,0.9)", fontWeight: 900 }}>{part}</strong>
-      : part
-  );
-}
-
-function ArchitectMarkdown({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const nodes: ReactNode[] = [];
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    if (!trimmed) { nodes.push(<div key={i} style={{ height: "0.5rem" }} />); continue; }
-
-    if (trimmed.startsWith("## ")) {
-      nodes.push(
-        <p key={i} style={{ fontSize: "9px", fontWeight: 900, color: "rgba(129,140,248,0.8)", textTransform: "uppercase", letterSpacing: "0.25em", marginBottom: "0.5rem", marginTop: i === 0 ? 0 : "1rem" }}>
-          {trimmed.slice(3)}
-        </p>
-      );
-    } else if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
-      nodes.push(
-        <div key={i} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.25rem" }}>
-          <span style={{ color: "rgba(129,140,248,0.5)", flexShrink: 0, fontSize: "11px" }}>›</span>
-          <p style={{ fontSize: "12px", fontWeight: 600, color: "rgba(255,255,255,0.65)", lineHeight: 1.5, margin: 0 }}>
-            {parseBold(trimmed.slice(2))}
-          </p>
-        </div>
-      );
-    } else {
-      nodes.push(
-        <p key={i} style={{ fontSize: "12px", fontWeight: 500, color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "0.375rem" }}>
-          {parseBold(trimmed)}
-        </p>
-      );
-    }
-  }
-  return <>{nodes}</>;
-}
 
 interface TodaySessionSummary {
   id: string;
@@ -125,7 +82,15 @@ interface ActiveProgram {
   schedule: ScheduleDay[];
 }
 
-export function WorkoutTracker({ initialProgram, todaySession }: WorkoutTrackerProps) {
+export function WorkoutTracker(props: WorkoutTrackerProps) {
+  return (
+    <ErrorBoundary label="Entrenamiento">
+      <WorkoutTrackerInner {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function WorkoutTrackerInner({ initialProgram, todaySession }: WorkoutTrackerProps) {
   const [session, setSession]             = useState<{ id: string; name: string } | null>(null);
   const [exercises, setExercises]         = useState<ExerciseSession[]>([]);
   const [startTime, setStartTime]         = useState<number | null>(null);

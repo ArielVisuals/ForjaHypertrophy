@@ -1,20 +1,13 @@
-const CACHE_NAME = "forja-v5";
-const SHELL_URLS = [
-  "/",
-  "/dashboard",
-  "/workout",
-  "/nutrition",
-  "/progress",
-  "/offline.html",
-];
+const CACHE_NAME = "forja-v6";
+const SHELL_URLS = ["/", "/offline.html"];
 
-// ─── Install: pre-cache shell ────────────────────────────────────────────────
+// ─── Install: pre-cache public shell ─────────────────────────────────────────
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(SHELL_URLS))
-      .catch(() => {}) // No bloquear si alguna falla (SSR puede rechazar)
+      .catch(() => {})
       .then(() => self.skipWaiting())
   );
 });
@@ -38,11 +31,11 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip: non-GET, API, chrome-extension, cross-origin (fonts, etc.)
+  // Skip: non-GET, API, cross-origin (fonts, etc.)
   if (
     request.method !== "GET" ||
     url.pathname.startsWith("/api/") ||
-    !url.origin.includes(self.location.origin.split("//")[1])
+    url.origin !== self.location.origin
   ) {
     return;
   }
@@ -71,34 +64,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Stale-While-Revalidate para páginas de la app
+  // 2. Network-Only con fallback offline para navegación SSR (nunca cachear HTML autenticado)
   if (request.mode === "navigate") {
     event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-
-        // Lanzamos la red en paralelo siempre
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => null);
-
-        // Si tenemos cache, devolvemos rápido y actualizamos en segundo plano
-        if (cached) {
-          // Igual actualizamos en background
-          networkPromise.catch(() => {});
-          return cached;
-        }
-
-        // Sin cache: esperar la red o mostrar offline
-        const networkResponse = await networkPromise;
-        if (networkResponse) return networkResponse;
-
-        // Fallback offline
+      fetch(request).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
         return (
           (await cache.match("/offline.html")) ??
           new Response("<h1>Sin conexión</h1>", {

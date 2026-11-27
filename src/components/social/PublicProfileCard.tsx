@@ -77,7 +77,7 @@ export default function PublicProfileCard({
     border: "none",
     cursor: "pointer",
   };
-  let buttonAction = sendRequest;
+  let buttonAction: () => void | Promise<void> = sendRequest;
 
   if (isOwnProfile) {
     buttonLabel = "Editar perfil";

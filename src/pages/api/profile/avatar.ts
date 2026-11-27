@@ -23,12 +23,19 @@ export const POST: APIRoute = async (context) => {
       return json({ error: "Invalid JSON" }, 400);
     }
     const { avatarUrl } = body;
-    if (typeof avatarUrl !== "string" || !avatarUrl.startsWith("https://")) {
+    if (typeof avatarUrl !== "string") {
       return json({ error: "URL de avatar inválida" }, 400);
     }
-    const allowedHosts = ["res.cloudinary.com", "cloudinary.com"];
-    const isAllowed = allowedHosts.some((h) => avatarUrl.includes(h));
-    if (!isAllowed) return json({ error: "URL no permitida" }, 400);
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(avatarUrl);
+    } catch {
+      return json({ error: "URL de avatar inválida" }, 400);
+    }
+    const isCloudinaryHost =
+      parsedUrl.protocol === "https:" &&
+      (parsedUrl.hostname === "res.cloudinary.com" || parsedUrl.hostname.endsWith(".cloudinary.com"));
+    if (!isCloudinaryHost) return json({ error: "URL no permitida" }, 400);
     const [updated] = await db
       .update(users)
       .set({ avatarUrl, updatedAt: new Date() })
@@ -68,11 +75,11 @@ export const POST: APIRoute = async (context) => {
   const base64 = Buffer.from(arrayBuffer).toString("base64");
   const avatarUrl = `data:${file.type};base64,${base64}`;
 
-  const [updated] = await db
+  const now = new Date();
+  await db
     .update(users)
-    .set({ avatarUrl, updatedAt: new Date() })
-    .where(eq(users.id, user.id))
-    .returning({ avatarUrl: users.avatarUrl });
+    .set({ avatarUrl, updatedAt: now })
+    .where(eq(users.id, user.id));
 
-  return json({ success: true, avatarUrl: updated.avatarUrl });
+  return json({ success: true, avatarUrl: `/api/avatar/${user.id}?v=${Math.floor(now.getTime() / 1000)}` });
 };

@@ -2,6 +2,7 @@
 import MainLayout from "@/layouts/MainLayout.astro";
 import PublicProfileCard from "@/components/social/PublicProfileCard";
 import { getPublicProfile } from "@/lib/db/friends";
+import { getPersonalRecords } from "@/lib/db/personalRecords";
 import { db } from "@/lib/db";
 import { workoutSessions, friendships } from "@/lib/db/schema";
 import { and, eq, or, count } from "drizzle-orm";
@@ -12,12 +13,15 @@ const viewerId = Astro.locals.user?.id ?? null;
 if (!username) return Astro.redirect("/");
 
 const result = await getPublicProfile(username, viewerId ?? undefined);
-if (!result) return Astro.redirect("/404");
+if (!result) {
+  return Astro.rewrite("/404");
+}
 
 const { profile, friendshipStatus } = result;
+const isOwnProfile = viewerId === profile.id;
+const canViewRecords = isOwnProfile || friendshipStatus.status === "accepted";
 
-// Fetch public stats for this profile
-const [wRows, fRows] = await Promise.all([
+const [wRows, fRows, records] = await Promise.all([
   db.select({ c: count() }).from(workoutSessions)
     .where(and(eq(workoutSessions.userId, profile.id), eq(workoutSessions.completed, true))),
   db.select({ c: count() }).from(friendships)
@@ -25,18 +29,18 @@ const [wRows, fRows] = await Promise.all([
       or(eq(friendships.requesterId, profile.id), eq(friendships.addresseeId, profile.id)),
       eq(friendships.status, "accepted")
     )),
+  canViewRecords ? getPersonalRecords(profile.id) : Promise.resolve([]),
 ]);
 
 const totalWorkouts = Number(wRows[0]?.c ?? 0);
 const friendsCount  = Number(fRows[0]?.c ?? 0);
-const isOwnProfile  = viewerId === profile.id;
 ---
 
 <MainLayout
   title={`${profile.displayName ?? profile.username ?? "Atleta"} — FORJA`}
   description={profile.bio ?? `Perfil de ${profile.displayName ?? profile.username} en FORJA Hypertrophy`}
 >
-  <div class="min-h-[80vh] flex items-center justify-center px-4 py-10">
+  <div class="min-h-[80vh] max-w-2xl mx-auto flex flex-col items-center justify-center gap-8 px-4 py-10">
     <PublicProfileCard
       profile={profile}
       friendshipStatus={friendshipStatus}
@@ -46,5 +50,39 @@ const isOwnProfile  = viewerId === profile.id;
       isLoggedIn={!!viewerId}
       client:load
     />
+
+    {canViewRecords ? (
+      <section class="w-full max-w-md space-y-4">
+        <div class="flex items-center gap-3">
+          <h2 class="text-xs font-black text-blue-400 uppercase tracking-[0.25em]">Récords Personales</h2>
+          <div class="h-px flex-1 bg-white/10"></div>
+        </div>
+        {records.length === 0 ? (
+          <p class="text-sm text-white/60 text-center py-4">Aún no hay récords registrados.</p>
+        ) : (
+          <div class="grid gap-3 sm:grid-cols-2">
+            {records.slice(0, 6).map((r) => (
+              <div class="rounded-2xl p-4 bg-white/[0.03] border border-white/10">
+                <p class="text-[11px] font-bold text-white/55 uppercase tracking-wider truncate">{r.muscleGroup}</p>
+                <p class="text-sm font-black text-white truncate mt-0.5">{r.exerciseName}</p>
+                <p class="text-xl font-black text-white tabular-nums mt-2">
+                  {Number(r.weightKg).toFixed(1)} <span class="text-xs text-white/60">kg</span>
+                </p>
+                <p class="text-xs text-white/60 mt-0.5 tabular-nums">
+                  {r.reps} reps · 1RM ~{Number(r.estimatedMax).toFixed(1)} kg
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    ) : (
+      <div class="w-full max-w-md rounded-2xl p-6 text-center bg-white/[0.02] border border-white/10">
+        <p class="text-xs font-black text-white uppercase tracking-wider">Récords privados</p>
+        <p class="text-xs text-white/60 mt-2 leading-relaxed">
+          Solo los amigos de {profile.displayName ?? "este atleta"} pueden ver sus récords personales.
+        </p>
+      </div>
+    )}
   </div>
 </MainLayout>

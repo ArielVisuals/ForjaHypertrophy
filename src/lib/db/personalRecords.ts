@@ -1,15 +1,9 @@
 import { db } from "@/lib/db";
 import { personalRecords, exercises, workoutSets } from "@/lib/db/schema";
+import { estimateOneRepMax } from "@/lib/trainingMath";
 import { eq, and, desc } from "drizzle-orm";
 
-// ─── Fórmula de Epley para estimar 1RM ───────────────────────────────────────
-// Estándar de la industria: weight × (1 + reps / 30)
-// Solo aplica para reps >= 1 y <= 12 (más de 12 reps la estimación pierde precisión)
-export function estimateOneRepMax(weightKg: number, reps: number): number {
-  if (reps === 1) return weightKg;
-  if (reps > 12) return weightKg; // No estimar para sets muy altos en reps
-  return parseFloat((weightKg * (1 + reps / 30)).toFixed(2));
-}
+export { estimateOneRepMax };
 
 // ─── Obtener todos los PRs de un usuario ─────────────────────────────────────
 export async function getPersonalRecords(userId: string) {

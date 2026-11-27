@@ -1,7 +1,6 @@
 ---
 import MainLayout from "@/layouts/MainLayout.astro";
 import { WorkoutTracker } from "@/components/workout/WorkoutTracker";
-import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { getTodayCompletedSession } from "@/lib/db/workouts";
 import { getActiveProgramWithSchedule } from "@/lib/db/programs";
 
@@ -41,13 +40,11 @@ if (userId) {
     </div>
 
     {userId && (
-      <ErrorBoundary client:load>
-        <WorkoutTracker
-          initialProgram={initialProgram}
-          todaySession={todaySession}
-          client:load
-        />
-      </ErrorBoundary>
+      <WorkoutTracker
+        initialProgram={initialProgram}
+        todaySession={todaySession}
+        client:load
+      />
     )}
   </div>
 </MainLayout>

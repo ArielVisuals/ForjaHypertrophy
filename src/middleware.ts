@@ -18,8 +18,14 @@ const matches = (pathname: string, prefixes: string[]) =>
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
 
-  // La landing redirige a la app si ya hay sesion (index.astro usa locals.user)
-  if (pathname === "/") {
+  // Landing, perfiles públicos y biblioteca pública leen sesión en silencio si existe
+  if (
+    pathname === "/" ||
+    pathname.startsWith("/u/") ||
+    pathname.startsWith("/profile/") ||
+    pathname === "/ejercicios" ||
+    pathname.startsWith("/ejercicios/")
+  ) {
     await getSessionUser(context);
     return next();
   }

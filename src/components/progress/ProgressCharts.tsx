@@ -2,7 +2,7 @@
  * Componente de gráficas de progreso (Rediseño Premium FORJA)
  */
 
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 interface ProgressChartsProps {
   measurements: any[];

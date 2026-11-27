@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { consumeEmailToken, hashPassword, revokeAllSessions } from "@/lib/auth";
+import { isRateLimited } from "@/lib/rateLimit";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -17,6 +18,11 @@ const schema = z.object({
 });
 
 export const POST: APIRoute = async (context) => {
+  const ip = context.clientAddress ?? "unknown";
+  if (isRateLimited(`reset-pwd:${ip}`, 10, 15 * 60 * 1000)) {
+    return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429);
+  }
+
   const parsed = schema.safeParse(await context.request.json().catch(() => null));
   if (!parsed.success) {
     return json({ error: parsed.error.issues[0]?.message ?? "Datos invalidos" }, 400);

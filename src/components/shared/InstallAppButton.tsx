@@ -102,6 +102,15 @@ export function InstallAppButton() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showIosGuide) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowIosGuide(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showIosGuide]);
+
   const install = async () => {
     if (installEvent) {
       await installEvent.prompt();
@@ -119,27 +128,30 @@ export function InstallAppButton() {
       <button
         type="button"
         onClick={install}
-        className="w-full sm:w-auto px-10 py-5 rounded-full text-[clamp(1rem,1.5vw,1.125rem)] font-semibold text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 transition-all flex items-center justify-center gap-3 cursor-pointer"
+        className="w-full sm:w-auto min-h-[48px] px-10 py-4 rounded-full text-[clamp(1rem,1.5vw,1.125rem)] font-semibold text-white bg-white/[0.04] hover:bg-white/[0.1] active:scale-[0.97] border border-white/15 hover:border-white/25 transition-colors flex items-center justify-center gap-3 cursor-pointer"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
         Instalar App
       </button>
 
-      {/* Guia de instalacion para iOS */}
+      {/* Guia de instalacion */}
       {showIosGuide && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-guide-title"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4 overscroll-contain"
           onClick={() => setShowIosGuide(false)}
         >
           <div
-            className="w-full max-w-sm p-8 rounded-t-[2rem] sm:rounded-[2rem] bg-[#0A0A0B] border border-white/10 space-y-5"
+            className="w-full max-w-sm p-7 rounded-t-3xl sm:rounded-3xl bg-[#0A0A0B] border border-white/15 space-y-5"
             onClick={e => e.stopPropagation()}
           >
             <div className="space-y-1">
-              <p className="text-[9px] font-black text-blue-500/60 uppercase tracking-[0.4em]">Instalar FORJA</p>
-              <h3 className="text-xl font-black text-white uppercase tracking-tighter">
+              <p className="text-xs font-black text-blue-400 uppercase tracking-[0.25em]">Instalar FORJA</p>
+              <h3 id="install-guide-title" className="text-xl font-black text-white uppercase tracking-tight">
                 {GUIDE[platform].title}
               </h3>
             </div>
@@ -147,8 +159,8 @@ export function InstallAppButton() {
             <ol className="space-y-4">
               {GUIDE[platform].steps.map((step, i) => (
                 <li key={i} className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-blue-600/25 border border-blue-500/40 flex items-center justify-center text-[10px] font-black text-blue-300 shrink-0">{i + 1}</span>
-                  <p className="text-xs font-bold text-white/70 leading-relaxed">{step}</p>
+                  <span className="w-6 h-6 rounded-full bg-blue-600/25 border border-blue-500/40 flex items-center justify-center text-xs font-black text-blue-300 shrink-0">{i + 1}</span>
+                  <p className="text-xs font-medium text-white/75 leading-relaxed">{step}</p>
                 </li>
               ))}
             </ol>
@@ -156,7 +168,7 @@ export function InstallAppButton() {
             <button
               type="button"
               onClick={() => setShowIosGuide(false)}
-              className="w-full py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] bg-white/[0.05] border border-white/[0.1] text-white/60 hover:text-white transition-all"
+              className="w-full min-h-[44px] py-3 rounded-xl text-xs font-black uppercase tracking-[0.18em] bg-white/[0.08] border border-white/15 text-white hover:bg-white/15 transition-colors cursor-pointer"
             >
               Entendido
             </button>

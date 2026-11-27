@@ -5,6 +5,12 @@ import { eq, and, gte, lt, desc } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
 import { getWeeklyNutritionSummary } from "@/lib/db/nutrition";
 import { getActiveMealPlan, getPlanMealForUser } from "@/lib/db/mealPlans";
+import {
+  nutritionTargetSchema,
+  nutritionStapleSchema,
+  nutritionPlanMealSchema,
+  nutritionFreeLogSchema,
+} from "@/lib/schemas/api";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -22,11 +28,12 @@ export const GET: APIRoute = async (context) => {
   // Use client-supplied local date + tz offset so "today" means the user's calendar day,
   // not UTC midnight (which would bleed yesterday's late-night logs into today).
   const dateParam = url.searchParams.get("date");     // "YYYY-MM-DD" in client's local tz
-  const tzOffset  = parseInt(url.searchParams.get("tzOffset") ?? "0"); // minutes behind UTC
+  const rawTz = parseInt(url.searchParams.get("tzOffset") ?? "0", 10);
+  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
 
   let todayStart: Date;
   let todayEnd: Date;
-  if (dateParam) {
+  if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
     const [y, m, d] = dateParam.split("-").map(Number);
     todayStart = new Date(Date.UTC(y, m - 1, d, 0, 0, 0) + tzOffset * 60 * 1000);
     todayEnd   = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -65,7 +72,10 @@ export const POST: APIRoute = async (context) => {
   const user = await requireUser(context);
   if (user instanceof Response) return user;
 
-  const body = await context.request.json();
+  const body = await context.request.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return json({ error: "Payload JSON inválido" }, 400);
+  }
 
   if (body.action === "update-targets") {
     // Con plan alimenticio activo, las metas las define el entrenador
@@ -73,7 +83,11 @@ export const POST: APIRoute = async (context) => {
     if (activePlan) {
       return json({ error: "Tus metas las define el plan de tu entrenador" }, 409);
     }
-    const { calories, proteinG, carbsG, fatsG } = body;
+    const parsed = nutritionTargetSchema.safeParse(body);
+    if (!parsed.success) {
+      return json({ error: parsed.error.issues[0]?.message ?? "Metas inválidas" }, 400);
+    }
+    const { calories, proteinG, carbsG, fatsG } = parsed.data;
     await db.update(nutritionTargets).set({ active: false }).where(eq(nutritionTargets.userId, user.id));
     const [data] = await db
       .insert(nutritionTargets)
@@ -90,16 +104,24 @@ export const POST: APIRoute = async (context) => {
   }
 
   if (body.action === "add-staple") {
-    const { name, calories, proteinG, carbsG, fatsG } = body;
+    const parsed = nutritionStapleSchema.safeParse(body);
+    if (!parsed.success) {
+      return json({ error: parsed.error.issues[0]?.message ?? "Datos de alimento inválidos" }, 400);
+    }
+    const { name, calories, proteinG, carbsG, fatsG } = parsed.data;
     const [data] = await db
       .insert(nutritionStaples)
-      .values({ userId: user.id, name, calories: calories.toString(), proteinG: proteinG.toString(), carbsG: carbsG.toString(), fatsG: fatsG.toString() })
+      .values({ userId: user.id, name, calories, proteinG, carbsG, fatsG })
       .returning();
     return json(data);
   }
 
   if (body.action === "log-plan-meal") {
-    const meal = await getPlanMealForUser(body.mealPlanMealId, user.id);
+    const parsed = nutritionPlanMealSchema.safeParse(body);
+    if (!parsed.success) {
+      return json({ error: parsed.error.issues[0]?.message ?? "ID de comida inválido" }, 400);
+    }
+    const meal = await getPlanMealForUser(parsed.data.mealPlanMealId, user.id);
     if (!meal) return json({ error: "Comida fuera de tu plan activo" }, 404);
     const [data] = await db
       .insert(nutritionLogs)
@@ -116,8 +138,11 @@ export const POST: APIRoute = async (context) => {
     return json(data);
   }
 
-  const { mealName, calories, proteinG, carbsG, fatsG } = body;
-  if (!mealName || calories == null) return json({ error: "Missing mealName or calories" }, 400);
+  const parsed = nutritionFreeLogSchema.safeParse(body);
+  if (!parsed.success) {
+    return json({ error: parsed.error.issues[0]?.message ?? "Datos de comida inválidos" }, 400);
+  }
+  const { mealName, calories, proteinG, carbsG, fatsG } = parsed.data;
   const [data] = await db
     .insert(nutritionLogs)
     .values({ userId: user.id, mealName, calories, proteinG, carbsG, fatsG })

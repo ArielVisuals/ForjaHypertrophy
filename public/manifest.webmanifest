@@ -55,21 +55,5 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ],
-  "screenshots": [
-    {
-      "src": "/screenshots/dashboard-mobile.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Dashboard — Tu progreso de hoy"
-    },
-    {
-      "src": "/screenshots/workout-mobile.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Entrenamiento — Registra tu sesión"
-    }
-  ],
   "prefer_related_applications": false
 }

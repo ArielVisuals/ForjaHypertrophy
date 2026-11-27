@@ -1,0 +1,22 @@
+# FORJA — Hypertrophy App
+
+> Plataforma de entrenamiento de hipertrofia y nutrición dirigida por entrenador (asesoría 1-a-1 Coach + Asesorados).
+
+## Qué es FORJA
+FORJA conecta a entrenadores de hipertrofia con sus atletas en un sistema único de trabajo en gimnasio y seguimiento nutricional. Cada atleta recibe su evaluación inicial, programa de mesociclo semanal, metas de macronutrientes y seguimiento técnico en una PWA móvil optimizada para usarse entre series.
+
+## Capacidades principales
+- **Registro de sesiones (Combat Mode)**: Series, repeticiones, peso en kg, RIR/RPE, temporizador de descanso, historial previo del ejercicio y detección automática de récords personales (fórmula Epley de 1RM).
+- **Catálogo de ejercicios**: Más de 1,300 ejercicios (1,324 en base de datos) con grupo muscular, equipo e instrucciones paso a paso en español.
+- **Análisis post-sesión con IA ("El Arquitecto")**: Evaluación técnica de intensidad (RIR/RPE), caída de repeticiones entre series y recomendaciones concretas para la siguiente sesión.
+- **Nutrición y lista de compras**: Planes alimenticios asignados por el coach, registro diario de calorías/macros, comidas frecuentes y generación automática de lista de supermercado semanal o mensual.
+- **Panel de Coach**: Gestión de asesorados, revisión de evaluación inicial, editor de programas por día de la semana y editor de planes nutricionales.
+- **Modo offline (PWA)**: Persistencia de sesión activa y cola de sincronización para entrenar sin pérdida de datos en gimnasios con poca señal.
+
+## Acceso y modelo
+FORJA opera actualmente como plataforma privada para asesoría 1-a-1 entre coach y asesorados, accesible en web y como PWA instalable en iOS y Android.
+
+## Páginas públicas
+- [Inicio](https://forja-hypertrophy.vercel.app/): Presentación de la plataforma y acceso a atletas/entrenadores.
+- [Biblioteca de Ejercicios](https://forja-hypertrophy.vercel.app/ejercicios): Catálogo técnico filtrable por grupo muscular con 1,324 ejercicios, músculo objetivo, equipamiento y pasos de ejecución.
+- [Política de Privacidad](https://forja-hypertrophy.vercel.app/privacy): Detalle de almacenamiento (PostgreSQL en Neon) y procesamiento con IA (Groq Cloud).

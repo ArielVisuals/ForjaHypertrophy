@@ -1,0 +1,185 @@
+---
+import MainLayout from "@/layouts/MainLayout.astro";
+import { db } from "@/lib/db";
+import { exercises } from "@/lib/db/schema";
+import { getExerciseTechnique } from "@/lib/db/workouts";
+import { isValidUuid } from "@/lib/trainingMath";
+import { MUSCLE_GROUP_LABELS } from "@/lib/constants/programs";
+import { exerciseMediaUrl, EXERCISE_MEDIA_ATTRIBUTION } from "@/lib/constants/exerciseMedia";
+import { and, eq, ne, asc } from "drizzle-orm";
+
+const { id } = Astro.params;
+if (!id || !isValidUuid(id)) {
+  return Astro.rewrite("/404");
+}
+
+const { data: technique } = await getExerciseTechnique({ id });
+if (!technique) {
+  return Astro.rewrite("/404");
+}
+
+let related: { id: string; name: string; muscleGroup: string; equipment: string | null }[] = [];
+try {
+  related = await db
+    .select({
+      id: exercises.id,
+      name: exercises.name,
+      muscleGroup: exercises.muscleGroup,
+      equipment: exercises.equipment,
+    })
+    .from(exercises)
+    .where(and(eq(exercises.muscleGroup, technique.muscleGroup), ne(exercises.id, technique.id)))
+    .orderBy(asc(exercises.name))
+    .limit(4);
+} catch {
+  related = [];
+}
+
+const gif = exerciseMediaUrl(technique.gifUrl);
+const image = exerciseMediaUrl(technique.imageUrl ?? technique.gifUrl);
+const groupLabel = MUSCLE_GROUP_LABELS[technique.muscleGroup] ?? technique.muscleGroup;
+const steps = Array.isArray(technique.instructionSteps) ? (technique.instructionSteps as string[]) : [];
+const secondary = Array.isArray(technique.secondaryMuscles) ? (technique.secondaryMuscles as string[]) : [];
+
+const siteOrigin = (Astro.site?.toString() ?? "https://forja-hypertrophy.vercel.app").replace(/\/$/, "");
+const canonicalUrl = `${siteOrigin}/ejercicios/${technique.id}`;
+const description = `Cómo hacer ${technique.name}: músculo objetivo (${technique.target ?? groupLabel}), equipamiento e instrucciones paso a paso.`;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Inicio", "item": `${siteOrigin}/` },
+        { "@type": "ListItem", "position": 2, "name": "Ejercicios", "item": `${siteOrigin}/ejercicios` },
+        { "@type": "ListItem", "position": 3, "name": technique.name, "item": canonicalUrl },
+      ],
+    },
+    {
+      "@type": "HowTo",
+      "name": `Cómo hacer ${technique.name}`,
+      "description": description,
+      ...(image ? { "image": image } : {}),
+      ...(steps.length > 0
+        ? {
+            "step": steps.map((text, idx) => ({
+              "@type": "HowToStep",
+              "position": idx + 1,
+              "text": text,
+            })),
+          }
+        : {}),
+    },
+  ],
+};
+---
+
+<MainLayout title={`${technique.name} — Técnica`} description={description} ogImage={image ?? undefined} jsonLd={jsonLd}>
+  <article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-bold text-white/60 flex-wrap">
+      <a href="/" class="hover:text-white transition-colors">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <a href="/ejercicios" class="hover:text-white transition-colors">Ejercicios</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-white truncate">{technique.name}</span>
+    </nav>
+
+    <!-- Header -->
+    <header class="space-y-4">
+      <p class="text-xs font-black text-blue-400 uppercase tracking-[0.22em]">{groupLabel}</p>
+      <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight text-balance">
+        {technique.name}
+      </h1>
+      <div class="flex flex-wrap gap-2 pt-1">
+        {technique.target && (
+          <span class="px-3 py-1.5 rounded-full bg-blue-600/20 border border-blue-500/35 text-xs font-bold text-blue-300">
+            Objetivo: {technique.target}
+          </span>
+        )}
+        {technique.equipment && (
+          <span class="px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/15 text-xs font-bold text-white/80">
+            Equipo: {technique.equipment}
+          </span>
+        )}
+        {secondary.map((m) => (
+          <span class="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-medium text-white/70">
+            {m}
+          </span>
+        ))}
+      </div>
+    </header>
+
+    <!-- Media + Instructions -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+      {gif && (
+        <div class="md:col-span-5 rounded-2xl bg-white p-4 flex flex-col items-center gap-2">
+          <img
+            src={gif}
+            alt={`Demostración técnica de ${technique.name}`}
+            width={320}
+            height={320}
+            class="w-full max-w-[300px] aspect-square object-contain"
+          />
+        </div>
+      )}
+
+      <div class={gif ? "md:col-span-7 space-y-5" : "md:col-span-12 space-y-5"}>
+        <h2 class="text-xl font-black text-white tracking-tight">Ejecución paso a paso</h2>
+        {steps.length > 0 ? (
+          <ol class="space-y-4">
+            {steps.map((step, i) => (
+              <li class="flex items-start gap-3 p-4 rounded-2xl bg-[#0A0A0B] border border-white/10">
+                <span class="w-7 h-7 rounded-full bg-blue-600/25 border border-blue-500/40 flex items-center justify-center text-xs font-black text-blue-300 shrink-0 tabular-nums">
+                  {i + 1}
+                </span>
+                <p class="text-sm text-white/80 leading-relaxed">{step}</p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="text-sm text-white/65 leading-relaxed p-5 rounded-2xl bg-[#0A0A0B] border border-white/10">
+            Controla la fase excéntrica, mantén la tensión en el músculo objetivo ({technique.target ?? groupLabel}) y registra tus series con RIR/RPE dentro de FORJA.
+          </p>
+        )}
+      </div>
+    </div>
+
+    <!-- Coaching CTA -->
+    <aside class="p-6 sm:p-8 rounded-2xl bg-[#0A0A0B] border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div class="space-y-1.5">
+        <h2 class="text-lg font-black text-white">Integra este ejercicio en tu mesociclo dirigido</h2>
+        <p class="text-sm text-white/70">Registra cargas, RIR/RPE y progresión automática 1RM dentro de tu asesoría 1-a-1 en FORJA.</p>
+      </div>
+      <a
+        href="/register"
+        class="shrink-0 inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-widest transition-colors"
+      >
+        Comenzar Ahora
+      </a>
+    </aside>
+
+    <!-- Related Exercises -->
+    {related.length > 0 && (
+      <section class="space-y-4">
+        <h2 class="text-lg font-black text-white tracking-tight">Más ejercicios de {groupLabel}</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {related.map((rel) => (
+            <a
+              href={`/ejercicios/${rel.id}`}
+              class="p-4 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-blue-500/40 transition-colors space-y-1"
+            >
+              <p class="text-sm font-bold text-white truncate">{rel.name}</p>
+              <p class="text-xs text-white/60">{rel.equipment ?? groupLabel}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class="text-xs text-white/55 text-center">
+      {EXERCISE_MEDIA_ATTRIBUTION}
+    </p>
+  </article>
+</MainLayout>

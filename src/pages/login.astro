@@ -6,7 +6,7 @@ import { AuthForm } from "@/components/auth/AuthForm";
 const next = Astro.url.searchParams.get("next");
 ---
 
-<MainLayout title="Iniciar Sesion" description="Entra a tu cuenta de FORJA." showHeader={false}>
+<MainLayout title="Iniciar Sesión" description="Entra a tu cuenta de FORJA." showHeader={false} noindex={true}>
   <div class="relative min-h-[80vh] flex items-center justify-center px-4 py-10">
     <div class="w-full max-w-md space-y-8">
 

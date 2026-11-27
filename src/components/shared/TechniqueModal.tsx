@@ -32,6 +32,14 @@ export function TechniqueModal({ exerciseId, exerciseName, onClose }: TechniqueM
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     const param = exerciseId
       ? `exerciseId=${encodeURIComponent(exerciseId)}`
       : `name=${encodeURIComponent(exerciseName ?? "")}`;
@@ -47,46 +55,50 @@ export function TechniqueModal({ exerciseId, exerciseName, onClose }: TechniqueM
 
   const body = (
     <div
-      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="technique-modal-title"
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] bg-[#0A0A0B] border border-white/10"
+        className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[#0A0A0B] border border-white/15 pb-[env(safe-area-inset-bottom)]"
         onClick={e => e.stopPropagation()}
       >
         {/* Handle movil */}
         <div className="flex sm:hidden justify-center pt-3">
-          <div className="w-10 h-1 rounded-full bg-white/15" />
+          <div className="w-10 h-1 rounded-full bg-white/20" />
         </div>
 
         <div className="p-6 sm:p-8 space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[9px] font-black text-blue-500/60 uppercase tracking-[0.4em]">Técnica</p>
-              <h3 className="text-xl font-black text-white uppercase tracking-tighter leading-tight mt-1">
+              <p className="text-[11px] font-black text-blue-400 uppercase tracking-[0.28em]">Técnica</p>
+              <h3 id="technique-modal-title" className="text-xl font-black text-white uppercase tracking-tight leading-tight mt-1">
                 {technique?.name ?? exerciseName ?? "Ejercicio"}
               </h3>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="w-9 h-9 shrink-0 rounded-xl bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all font-black"
-              aria-label="Cerrar"
+              className="w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/15 transition-colors font-black cursor-pointer"
+              aria-label="Cerrar modal de técnica"
             >
               ✕
             </button>
           </div>
 
           {loading ? (
-            <div className="py-14 text-center text-white/20 font-black uppercase tracking-widest text-[10px]">
-              Cargando técnica...
+            <div className="py-14 text-center text-white/60 font-black uppercase tracking-widest text-xs">
+              Cargando técnica…
             </div>
           ) : !hasGuide ? (
             <div className="py-10 text-center space-y-2">
-              <p className="text-sm font-black text-white/40 uppercase tracking-tight">
+              <p className="text-sm font-black text-white/75 uppercase tracking-tight">
                 Sin guía de técnica para este ejercicio
               </p>
-              <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest">
-                Los ejercicios del catálogo incluyen GIF e instrucciones
+              <p className="text-xs font-medium text-white/60 leading-relaxed">
+                Los ejercicios del catálogo incluyen GIF e instrucciones paso a paso.
               </p>
             </div>
           ) : (
@@ -107,20 +119,20 @@ export function TechniqueModal({ exerciseId, exerciseName, onClose }: TechniqueM
               {/* Musculos y equipo */}
               <div className="flex flex-wrap gap-1.5">
                 {technique!.target && (
-                  <span className="px-3 py-1.5 rounded-full bg-blue-600/20 border border-blue-500/40 text-[9px] font-black text-blue-300 uppercase tracking-widest">
+                  <span className="px-3 py-1.5 rounded-full bg-blue-600/20 border border-blue-500/40 text-[11px] font-black text-blue-300 uppercase tracking-wider">
                     {technique!.target}
                   </span>
                 )}
-                <span className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[9px] font-black text-white/45 uppercase tracking-widest">
+                <span className="px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-black text-white/75 uppercase tracking-wider">
                   {MUSCLE_GROUP_LABELS[technique!.muscleGroup] ?? technique!.muscleGroup}
                 </span>
                 {technique!.equipment && (
-                  <span className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[9px] font-black text-white/45 uppercase tracking-widest">
+                  <span className="px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-black text-white/75 uppercase tracking-wider">
                     {technique!.equipment}
                   </span>
                 )}
                 {technique!.secondaryMuscles.slice(0, 3).map(m => (
-                  <span key={m} className="px-3 py-1.5 rounded-full bg-white/[0.02] border border-white/[0.05] text-[9px] font-black text-white/25 uppercase tracking-widest">
+                  <span key={m} className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-bold text-white/60 uppercase tracking-wider">
                     {m}
                   </span>
                 ))}
@@ -131,16 +143,16 @@ export function TechniqueModal({ exerciseId, exerciseName, onClose }: TechniqueM
                 <ol className="space-y-3">
                   {technique!.instructionSteps.map((step, i) => (
                     <li key={i} className="flex items-start gap-3">
-                      <span className="w-6 h-6 rounded-full bg-blue-600/25 border border-blue-500/40 flex items-center justify-center text-[10px] font-black text-blue-300 shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-blue-600/25 border border-blue-500/40 flex items-center justify-center text-xs font-black text-blue-300 shrink-0">
                         {i + 1}
                       </span>
-                      <p className="text-xs font-bold text-white/70 leading-relaxed">{step}</p>
+                      <p className="text-xs font-medium text-white/80 leading-relaxed">{step}</p>
                     </li>
                   ))}
                 </ol>
               )}
 
-              <p className="text-[8px] font-bold text-white/15 uppercase tracking-widest text-center pt-1">
+              <p className="text-[11px] font-medium text-white/55 text-center pt-1">
                 {EXERCISE_MEDIA_ATTRIBUTION}
               </p>
             </>

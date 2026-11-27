@@ -1,5 +1,3 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { signOut } from "@/lib/signOut";
 
 interface LandingHeaderProps {
@@ -7,79 +5,54 @@ interface LandingHeaderProps {
 }
 
 export const LandingHeader = ({ isSignedIn }: LandingHeaderProps) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsExpanded(true), 1000);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
-    <header className="fixed top-[clamp(1rem,4vw,2rem)] left-0 right-0 z-50 px-6">
+    <header className="fixed top-[clamp(1rem,3vw,2rem)] left-0 right-0 z-50 px-4 sm:px-6">
       <div className="max-w-7xl mx-auto flex justify-center">
-        <motion.div
-          layout
-          initial={{ width: "70px", height: "64px" }}
-          animate={{ width: isExpanded ? "100%" : "70px" }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="rounded-full border border-white/10 backdrop-blur-md bg-white/[0.03] shadow-2xl overflow-hidden"
-        >
-          <div className={`flex items-center h-full px-[clamp(1.5rem,4vw,2.5rem)] ${isExpanded ? 'justify-between' : 'justify-center'}`}>
-            <motion.div layout className="flex items-center gap-3 shrink-0">
+        <div className="w-full rounded-full border border-white/10 backdrop-blur-md bg-white/[0.03] shadow-2xl">
+          <div className="flex items-center h-16 md:h-20 px-5 md:px-8 lg:px-10 justify-between gap-4 relative">
+            <div className="flex items-center gap-3 shrink-0">
               <a href="/" className="flex items-center gap-3 min-h-[44px]">
-                <img src="/isotipo-96.webp" alt="" width="96" height="96" className="h-[clamp(1.75rem,4vw,2.25rem)] w-auto" />
-                <AnimatePresence>
-                  {isExpanded && (
-                    <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-[clamp(1rem,2vw,1.25rem)] font-extrabold text-white tracking-tighter">FORJA</motion.span>
-                  )}
-                </AnimatePresence>
+                <img src="/isotipo-96.webp" alt="" width="96" height="96" className="h-7 md:h-9 w-auto" />
+                <span className="text-lg md:text-xl font-extrabold text-white tracking-tighter">FORJA</span>
               </a>
-            </motion.div>
+            </div>
 
-            <AnimatePresence>
-              {isExpanded && (
-                <motion.nav initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hidden lg:flex items-center absolute left-1/2 -translate-x-1/2">
-                  <div className="flex items-center gap-[clamp(1.5rem,3vw,3rem)]">
-                    <a href="#features" className="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Características</a>
-                    <a href="#pricing" className="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Precios</a>
-                    <a href="#about" className="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Acerca</a>
-                  </div>
-                </motion.nav>
-              )}
-            </AnimatePresence>
+            <nav aria-label="Navegación de inicio" className="hidden md:flex items-center lg:absolute lg:left-1/2 lg:-translate-x-1/2">
+              <div className="flex items-center gap-5 lg:gap-8">
+                <a href="#features" className="min-h-[44px] flex items-center text-white/70 hover:text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors">Características</a>
+                <a href="/ejercicios" className="min-h-[44px] flex items-center text-white/70 hover:text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors">Ejercicios</a>
+                <a href="#pricing" className="min-h-[44px] flex items-center text-white/70 hover:text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors">Asesoría</a>
+                <a href="#about" className="min-h-[44px] flex items-center text-white/70 hover:text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors">Acerca</a>
+              </div>
+            </nav>
 
-            <AnimatePresence>
-              {isExpanded && (
-                <div className="flex items-center gap-[clamp(1rem,2vw,2rem)]">
-                  {!isSignedIn ? (
-                    <>
-                      <a href="/login" className="hidden sm:block text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold text-white/40 hover:text-white uppercase tracking-widest cursor-pointer">
-                        Login
-                      </a>
-                      {/* Movil: iniciar sesion como accion principal del header */}
-                      <a href="/login" className="sm:hidden flex items-center px-5 py-2.5 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/10 text-white text-[11px] font-black uppercase tracking-widest cursor-pointer">
-                        Iniciar Sesión
-                      </a>
-                      <a href="/register" className="group hidden sm:flex items-center gap-3 pl-[clamp(1rem,3vw,1.5rem)] pr-2 py-2 rounded-full bg-white/[0.08] hover:bg-blue-500/20 backdrop-blur-xl border border-white/10 text-white transition-all cursor-pointer">
-                        <span className="text-[clamp(0.65rem,1.2vw,0.75rem)] font-black uppercase tracking-widest">Comenzar</span>
-                        <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center group-hover:bg-blue-500 transition-colors shadow-lg">
-                          <svg className="w-4 h-4 text-black group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
-                        </div>
-                      </a>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-4">
-                      <a href="/dashboard" className="text-white/40 hover:text-white font-bold uppercase tracking-widest text-[clamp(0.65rem,1.2vw,0.75rem)]">Dashboard</a>
-                      <button onClick={signOut} className="text-red-400/60 hover:text-red-400 font-bold uppercase tracking-widest text-[clamp(0.65rem,1.2vw,0.75rem)] cursor-pointer">
-                        Logout
-                      </button>
+            <div className="flex items-center gap-4 lg:gap-6 shrink-0">
+              {!isSignedIn ? (
+                <>
+                  <a href="/login" className="hidden sm:inline-flex items-center min-h-[44px] px-2 text-xs font-bold text-white/70 hover:text-white uppercase tracking-widest transition-colors">
+                    Login
+                  </a>
+                  <a href="/login" className="sm:hidden flex items-center min-h-[44px] px-5 py-2.5 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/15 text-white text-xs font-black uppercase tracking-widest">
+                    Iniciar Sesión
+                  </a>
+                  <a href="/register" className="group hidden sm:flex items-center gap-3 pl-5 pr-2 py-1.5 min-h-[44px] rounded-full bg-white/[0.08] hover:bg-blue-500/20 backdrop-blur-xl border border-white/15 text-white transition-colors">
+                    <span className="text-xs font-black uppercase tracking-widest">Comenzar</span>
+                    <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center group-hover:bg-blue-500 transition-colors shadow-lg">
+                      <svg className="w-4 h-4 text-black group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                     </div>
-                  )}
+                  </a>
+                </>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <a href="/dashboard" className="min-h-[44px] flex items-center text-white/70 hover:text-white font-bold uppercase tracking-widest text-xs transition-colors">Dashboard</a>
+                  <button type="button" onClick={signOut} className="min-h-[44px] text-red-400/80 hover:text-red-400 font-bold uppercase tracking-widest text-xs transition-colors cursor-pointer">
+                    Logout
+                  </button>
                 </div>
               )}
-            </AnimatePresence>
+            </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </header>
   );

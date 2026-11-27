@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isSafeInternalRedirect } from "@/lib/trainingMath";
 
 /**
  * Formulario de acceso propio (login / registro). Envia a /api/auth/* y
@@ -50,7 +51,9 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error ?? "Algo salio mal. Intenta de nuevo.");
-      window.location.href = next && next.startsWith("/") ? next : body?.redirect ?? "/dashboard";
+      window.location.href = isSafeInternalRedirect(next)
+        ? next
+        : body?.redirect ?? "/dashboard";
     } catch (err) {
       setError(err instanceof Error ? err.message : "Algo salio mal. Intenta de nuevo.");
       setSubmitting(false);
@@ -58,17 +61,18 @@ export function AuthForm({ mode, next }: AuthFormProps) {
   };
 
   const inputClass =
-    "w-full rounded-xl bg-white/[0.03] border border-white/[0.08] px-4 py-3.5 text-sm font-bold text-white placeholder:text-white/20 focus:outline-none focus:border-blue-500/60 focus:bg-white/[0.05] transition-all";
+    "w-full rounded-xl bg-white/[0.03] border border-white/[0.08] px-4 py-3.5 text-sm font-bold text-white placeholder:text-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:border-blue-500/60 focus:bg-white/[0.05] transition-colors";
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       {isRegister && (
         <div>
-          <label htmlFor="displayName" className="block text-[9px] font-black text-white/50 uppercase tracking-[0.3em] mb-2">
+          <label htmlFor="displayName" className="block text-[11px] font-black text-white/65 uppercase tracking-[0.22em] mb-2">
             Tu nombre
           </label>
           <input
             id="displayName"
+            name="displayName"
             type="text"
             value={displayName}
             onChange={e => setDisplayName(e.target.value)}
@@ -81,28 +85,31 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       )}
 
       <div>
-        <label htmlFor="email" className="block text-[9px] font-black text-white/50 uppercase tracking-[0.3em] mb-2">
+        <label htmlFor="email" className="block text-[11px] font-black text-white/65 uppercase tracking-[0.22em] mb-2">
           Correo
         </label>
         <input
           id="email"
+          name="email"
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
           placeholder="tu@correo.com"
           autoComplete="email"
+          spellCheck={false}
           required
           className={inputClass}
         />
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-[9px] font-black text-white/50 uppercase tracking-[0.3em] mb-2">
+        <label htmlFor="password" className="block text-[11px] font-black text-white/65 uppercase tracking-[0.22em] mb-2">
           Contraseña
         </label>
         <div className="relative">
           <input
             id="password"
+            name="password"
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={e => setPassword(e.target.value)}
@@ -114,7 +121,8 @@ export function AuthForm({ mode, next }: AuthFormProps) {
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-1 top-1/2 -translate-y-1/2 p-3 text-[8px] font-black text-white/60 hover:text-white uppercase tracking-widest transition-colors"
+            aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
+            className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] px-3 text-[11px] font-black text-white/70 hover:text-white uppercase tracking-wider transition-colors"
           >
             {showPassword ? "Ocultar" : "Ver"}
           </button>
@@ -123,11 +131,12 @@ export function AuthForm({ mode, next }: AuthFormProps) {
 
       {isRegister && (
         <div>
-          <label htmlFor="confirm" className="block text-[9px] font-black text-white/50 uppercase tracking-[0.3em] mb-2">
+          <label htmlFor="confirm" className="block text-[11px] font-black text-white/65 uppercase tracking-[0.22em] mb-2">
             Confirma tu contraseña
           </label>
           <input
             id="confirm"
+            name="confirm"
             type={showPassword ? "text" : "password"}
             value={confirm}
             onChange={e => setConfirm(e.target.value)}
@@ -143,11 +152,13 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         <div className="space-y-3">
           <button
             type="button"
+            role="checkbox"
+            aria-checked={isCoach}
             onClick={() => setIsCoach(!isCoach)}
-            className="flex items-center gap-2.5 text-[9px] font-black uppercase tracking-widest text-white/60 hover:text-white transition-colors"
+            className="flex items-center gap-2.5 min-h-[44px] text-xs font-black uppercase tracking-widest text-white/70 hover:text-white transition-colors"
           >
-            <span className={`w-4 h-4 rounded border flex items-center justify-center text-[9px] transition-all ${
-              isCoach ? "bg-blue-600/40 border-blue-500/70 text-white" : "border-white/20"
+            <span className={`w-5 h-5 rounded border flex items-center justify-center text-[11px] transition-colors ${
+              isCoach ? "bg-blue-600/40 border-blue-500/70 text-white" : "border-white/30"
             }`}>
               {isCoach ? "✓" : ""}
             </span>
@@ -155,10 +166,13 @@ export function AuthForm({ mode, next }: AuthFormProps) {
           </button>
           {isCoach && (
             <input
+              id="coachCode"
+              name="coachCode"
               type="text"
               value={coachCode}
               onChange={e => setCoachCode(e.target.value)}
               placeholder="Codigo de invitacion de entrenador"
+              aria-label="Codigo de invitacion de entrenador"
               autoComplete="off"
               className={inputClass}
             />
@@ -167,7 +181,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       )}
 
       {error && (
-        <p role="alert" className="text-[10px] font-black text-red-400 uppercase tracking-widest">
+        <p role="alert" className="text-xs font-black text-red-400 uppercase tracking-wider">
           {error}
         </p>
       )}
@@ -175,21 +189,21 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-4 rounded-xl text-[11px] font-black uppercase tracking-[0.2em] bg-blue-600 text-white hover:bg-blue-500 active:scale-[0.99] transition-all disabled:opacity-50 shadow-lg shadow-blue-600/20"
+        className="w-full min-h-[48px] py-4 rounded-xl text-xs font-black uppercase tracking-[0.2em] bg-blue-600 text-white hover:bg-blue-500 active:scale-[0.99] transition-colors disabled:opacity-50 shadow-lg shadow-blue-600/20"
       >
-        {submitting ? "Un momento..." : isRegister ? "Crear cuenta" : "Entrar"}
+        {submitting ? "Un momento…" : isRegister ? "Crear cuenta" : "Entrar"}
       </button>
 
-      <p className="text-center text-[9px] font-bold text-white/60 uppercase tracking-widest pt-1">
+      <p className="text-center text-xs font-bold text-white/65 tracking-wide pt-1">
         {isRegister ? (
-          <>Ya tienes cuenta? <a href="/login" className="text-blue-400 underline underline-offset-2 hover:text-blue-300 transition-colors">Inicia sesion</a></>
+          <>¿Ya tienes cuenta? <a href="/login" className="inline-block py-2 px-1 text-blue-400 underline underline-offset-2 hover:text-blue-300 transition-colors">Inicia sesión</a></>
         ) : (
-          <>Primera vez en Forja? <a href="/register" className="text-blue-400 underline underline-offset-2 hover:text-blue-300 transition-colors">Crea tu cuenta</a></>
+          <>¿Primera vez en FORJA? <a href="/register" className="inline-block py-2 px-1 text-blue-400 underline underline-offset-2 hover:text-blue-300 transition-colors">Crea tu cuenta</a></>
         )}
       </p>
       {!isRegister && (
-        <p className="text-center text-[9px] font-bold text-white/60 uppercase tracking-widest">
-          <a href="/forgot-password" className="underline underline-offset-2 hover:text-white transition-colors">Olvidaste tu contraseña?</a>
+        <p className="text-center text-xs font-bold text-white/65 tracking-wide">
+          <a href="/forgot-password" className="inline-block py-2 px-2 underline underline-offset-2 hover:text-white transition-colors">¿Olvidaste tu contraseña?</a>
         </p>
       )}
     </form>

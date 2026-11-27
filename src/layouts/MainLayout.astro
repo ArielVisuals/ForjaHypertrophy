@@ -1,7 +1,6 @@
 ---
 import "../styles/global.css";
 import { UserMenu } from "@/components/shared/UserMenu";
-import { LandingHeader } from "@/components/shared/LandingHeader";
 import { MobileMenu } from "@/components/shared/MobileMenu";
 import { db } from "@/lib/db";
 import { workoutSessions, friendships } from "@/lib/db/schema";
@@ -11,10 +10,25 @@ interface Props {
   title: string;
   description?: string;
   showHeader?: boolean;
+  noindex?: boolean;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown>;
 }
 
-const { title, description = "Aplicación de seguimiento de hipertrofia", showHeader = true } = Astro.props;
+const {
+  title,
+  description = "Aplicación de seguimiento de hipertrofia",
+  showHeader = true,
+  noindex = false,
+  ogImage = "/isotipo-512.webp",
+  jsonLd,
+} = Astro.props;
 const currentPath = Astro.url.pathname;
+const siteOrigin = (Astro.site?.toString() ?? "https://forja-hypertrophy.vercel.app").replace(/\/$/, "");
+const canonicalUrl = `${siteOrigin}${currentPath}`;
+const ogImageUrl = ogImage.startsWith("http") ? ogImage : `${siteOrigin}${ogImage}`;
+const PRIVATE_PREFIXES = ["/dashboard", "/workout", "/program", "/progress", "/nutrition", "/settings", "/coach", "/onboarding"];
+const shouldNoIndex = noindex || PRIVATE_PREFIXES.some((p) => currentPath === p || currentPath.startsWith(p + "/"));
 
 // locals.user lo resuelve el middleware (JWT propio)
 const appUser = Astro.locals.user ?? null;
@@ -52,12 +66,27 @@ const user = appUser ? {
 ---
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark" style="color-scheme: dark;">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <title>{title} - Forja Hypertrophy</title>
+    <title>{title} - FORJA Hypertrophy</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    {shouldNoIndex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FORJA Hypertrophy" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:title" content={`${title} - FORJA Hypertrophy`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`${title} - FORJA Hypertrophy`} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <!-- PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -81,55 +110,62 @@ const user = appUser ? {
     </noscript>
   </head>
   <body class="min-h-screen relative overflow-x-hidden">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-blue-600 focus:text-white focus:text-xs focus:font-bold"
+    >
+      Saltar al contenido
+    </a>
     <!-- Background con gradiente -->
     <div class="fixed inset-0 bg-black"></div>
     <div class="fixed inset-0 bg-gradient-to-b from-transparent via-transparent to-blue-900/40"></div>
 
-    <!-- Header dinámico — solo desktop (md+) -->
+    <!-- Header dinámico — tablet y desktop (md+) -->
     {showHeader && (
-      <header class="hidden md:block fixed top-[clamp(1rem,4vw,2rem)] left-0 right-0 z-50 px-6">
+      <header class="hidden md:block fixed top-[clamp(1rem,3vw,2rem)] left-0 right-0 z-50 px-4 lg:px-6">
         <div class="max-w-7xl mx-auto flex justify-center">
           <div class="w-full rounded-full border border-white/10 backdrop-blur-md bg-white/[0.03] shadow-2xl shadow-black/50">
-            <div class="flex items-center h-16 md:h-20 px-[clamp(1.5rem,4vw,2.5rem)] justify-between relative">
+            <div class="flex items-center h-16 md:h-20 px-5 lg:px-10 justify-between gap-4 relative">
               
               <!-- Logo -->
               <div class="flex items-center gap-3 shrink-0">
-                <a href={isCoach ? "/coach" : isSignedIn ? "/dashboard" : "/"} class="flex items-center gap-3">
-                  <img src="/isotipo-96.webp" alt="" width="96" height="96" class="h-[clamp(1.75rem,4vw,2.25rem)] w-auto" />
-                  <span class="text-[clamp(1rem,2vw,1.25rem)] font-extrabold text-white tracking-tighter">FORJA</span>
+                <a href={isCoach ? "/coach" : isSignedIn ? "/dashboard" : "/"} class="flex items-center gap-3 min-h-[44px]">
+                  <img src="/isotipo-96.webp" alt="" width="96" height="96" class="h-7 lg:h-9 w-auto" />
+                  <span class="text-base lg:text-xl font-extrabold text-white tracking-tighter">FORJA</span>
                 </a>
               </div>
 
-              <!-- Navigation (Centered) -->
-              <nav class="hidden lg:flex items-center absolute left-1/2 -translate-x-1/2">
-                <div class="flex items-center gap-[clamp(1rem,2vw,2rem)]">
+              <!-- Navigation (Centered on lg+, flex between logo and UserMenu on md) -->
+              <nav aria-label="Navegación principal" class="hidden md:flex items-center lg:absolute lg:left-1/2 lg:-translate-x-1/2">
+                <div class="flex items-center gap-4 lg:gap-7">
                   {isSignedIn ? (
                     <>
                       {isCoach && (
-                        <a href="/coach" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath.startsWith('/coach') && !currentPath.startsWith('/coach/programs') ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Asesorados</a>
+                        <a href="/coach" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath.startsWith('/coach') && !currentPath.startsWith('/coach/programs') ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Asesorados</a>
                       )}
                       {isCoach && (
-                        <a href="/coach/programs" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath.startsWith('/coach/programs') ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Biblioteca</a>
+                        <a href="/coach/programs" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath.startsWith('/coach/programs') ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Biblioteca</a>
                       )}
-                      {!isCoach && <a href="/dashboard" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/dashboard' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Dashboard</a>}
-                      {!isCoach && <a href="/workout" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/workout' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Entrenar</a>}
-                      {!isCoach && <a href="/progress" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/progress' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Progreso</a>}
-                      {!isCoach && <a href="/program" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/program' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Programas</a>}
-                      {!isCoach && <a href="/nutrition" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/nutrition' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Nutrición</a>}
-                      {!isCoach && <a href="/settings" class={`text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em] transition-all ${currentPath === '/settings' ? 'text-blue-400' : 'text-white/50 hover:text-white'}`}>Ajustes</a>}
+                      {!isCoach && <a href="/dashboard" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/dashboard' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Dashboard</a>}
+                      {!isCoach && <a href="/workout" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/workout' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Entrenar</a>}
+                      {!isCoach && <a href="/progress" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/progress' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Progreso</a>}
+                      {!isCoach && <a href="/program" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/program' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Programas</a>}
+                      {!isCoach && <a href="/nutrition" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/nutrition' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Nutrición</a>}
+                      {!isCoach && <a href="/settings" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath === '/settings' ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Ajustes</a>}
                     </>
                   ) : (
                     <>
-                      <a href="/#features" class="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Características</a>
-                      <a href="/#pricing" class="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Precios</a>
-                      <a href="/#about" class="text-white/50 hover:text-white text-[clamp(0.65rem,1.2vw,0.75rem)] font-bold uppercase tracking-[0.2em]">Acerca</a>
+                      <a href="/#features" class="min-h-[44px] flex items-center text-white/70 hover:text-white text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors">Características</a>
+                      <a href="/ejercicios" class={`min-h-[44px] flex items-center text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors ${currentPath.startsWith('/ejercicios') ? 'text-blue-400' : 'text-white/70 hover:text-white'}`}>Ejercicios</a>
+                      <a href="/#pricing" class="min-h-[44px] flex items-center text-white/70 hover:text-white text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors">Asesoría</a>
+                      <a href="/#about" class="min-h-[44px] flex items-center text-white/70 hover:text-white text-[11px] lg:text-xs font-bold uppercase tracking-[0.16em] transition-colors">Acerca</a>
                     </>
                   )}
                 </div>
               </nav>
 
               <!-- User Menu / Auth -->
-              <div class="flex items-center gap-4 relative z-10">
+              <div class="flex items-center gap-4 relative z-10 shrink-0">
                 <UserMenu user={user} isSignedIn={isSignedIn} client:load />
               </div>
 
@@ -139,7 +175,7 @@ const user = appUser ? {
       </header>
     )}
 
-    <main class={`relative z-10 min-h-screen ${showHeader ? "pt-6 md:pt-32" : "pt-6 md:pt-10"} pb-28 md:pb-0`}>
+    <main id="main-content" class={`relative z-10 min-h-screen ${showHeader ? "pt-6 md:pt-32" : "pt-6 md:pt-10"} pb-28 md:pb-0`}>
       <slot />
     </main>
 

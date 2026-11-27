@@ -42,6 +42,14 @@ export function ExerciseSelector({
 
   useEffect(() => { loadExercises(); }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !techniqueOf) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose, techniqueOf]);
+
   useEffect(() => { filterExercises(); }, [selectedMuscle, searchTerm, exercises]);
 
   useEffect(() => {
@@ -97,34 +105,43 @@ export function ExerciseSelector({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 shadow-2xl overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exercise-selector-title"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm overscroll-contain"
+    >
+      <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#0A0A0B] border border-white/15 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)]">
 
         {/* Header */}
-        <div className="p-6 border-b border-white/5 flex items-center justify-between shrink-0">
+        <div className="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-xl font-black text-white uppercase tracking-tighter">Añadir Ejercicio</h2>
+            <h2 id="exercise-selector-title" className="text-xl font-black text-white uppercase tracking-tight">Añadir Ejercicio</h2>
             {initialFilter !== "all" && (
-              <p className="text-[9px] font-black text-blue-400 uppercase tracking-widest mt-1">
+              <p className="text-[11px] font-black text-blue-400 uppercase tracking-widest mt-1">
                 Filtrado: {muscleGroups.find(m => m.value === initialFilter)?.label}
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setShowCreate(c => !c)}
+              aria-label="Crear ejercicio personalizado"
               title="Crear ejercicio personalizado"
-              className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black transition-all ${
+              className={`w-11 h-11 rounded-xl flex items-center justify-center text-base font-black transition-colors cursor-pointer ${
                 showCreate
                   ? "bg-blue-600 text-white"
-                  : "bg-white/5 text-white/40 hover:text-white hover:bg-white/10"
+                  : "bg-white/[0.06] border border-white/10 text-white/70 hover:text-white hover:bg-white/15"
               }`}
             >
               +
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all font-black"
+              aria-label="Cerrar selector de ejercicios"
+              className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/15 transition-colors font-black cursor-pointer"
             >
               ✕
             </button>
@@ -132,14 +149,14 @@ export function ExerciseSelector({
         </div>
 
         {/* Search */}
-        <div className="p-4 border-b border-white/5 shrink-0">
+        <div className="p-4 border-b border-white/10 shrink-0">
           <input
-            type="text"
-            placeholder="Buscar ejercicio..."
-            className="w-full bg-white/[0.03] border border-white/10 rounded-2xl px-5 py-3 text-white font-bold text-sm outline-none focus:border-blue-500/50 transition-all placeholder:text-white/20"
+            type="search"
+            aria-label="Buscar ejercicio"
+            placeholder="Buscar ejercicio…"
+            className="w-full min-h-[44px] bg-white/[0.04] border border-white/15 rounded-2xl px-5 py-3 text-white font-bold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors placeholder:text-white/45"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            autoFocus
           />
         </div>
 
@@ -147,12 +164,13 @@ export function ExerciseSelector({
         <div className="px-4 pb-4 pt-2 flex gap-2 flex-wrap shrink-0">
           {muscleGroups.map(mg => (
             <button
+              type="button"
               key={mg.value}
               onClick={() => setSelectedMuscle(mg.value)}
-              className={`px-4 py-1.5 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${
+              className={`min-h-[38px] px-4 py-1.5 rounded-xl text-[11px] font-black tracking-wider uppercase transition-colors cursor-pointer ${
                 selectedMuscle === mg.value
                   ? "bg-blue-600 text-white"
-                  : "bg-white/5 text-white/40 hover:text-white hover:bg-white/10"
+                  : "bg-white/[0.06] text-white/70 hover:text-white hover:bg-white/15"
               }`}
             >
               {mg.label}

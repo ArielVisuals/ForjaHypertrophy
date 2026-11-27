@@ -58,11 +58,9 @@ function Avatar({ url, name, size = 40 }: { url?: string | null; name?: string |
 function UserCard({
   user,
   action,
-  onAction,
   actionLabel,
   actionVariant = "primary",
   secondaryAction,
-  onSecondaryAction,
   secondaryLabel,
 }: {
   user: UserResult;
@@ -105,7 +103,7 @@ function UserCard({
       <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
         {secondaryAction && secondaryLabel && (
           <button
-            onClick={onSecondaryAction}
+            onClick={secondaryAction}
             style={{
               padding: "0.4rem 0.75rem",
               borderRadius: "0.6rem",
@@ -142,7 +140,7 @@ function UserCard({
         )}
         {user.username && (
           <a
-            href={`/profile/${user.username}`}
+            href={`/u/${user.username}`}
             style={{
               padding: "0.4rem 0.75rem",
               borderRadius: "0.6rem",
@@ -173,7 +171,7 @@ export default function FriendSystem() {
   const [addUsername, setAddUsername] = useState("");
   const [addStatus, setAddStatus] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
-  const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const fetchData = useCallback(async (q = "") => {
     const url = q.length >= 2 ? `/api/friends/list?search=${encodeURIComponent(q)}` : "/api/friends/list";

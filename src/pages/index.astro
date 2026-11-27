@@ -9,15 +9,88 @@ const user = Astro.locals.user;
 if (user) {
   return Astro.redirect(user.role === "coach" ? "/coach" : "/dashboard");
 }
+const siteOrigin = (Astro.site?.toString() ?? "https://forja-hypertrophy.vercel.app").replace(/\/$/, "");
+const pageTitle = "FORJA Hypertrophy - Plataforma de Entrenamiento e Hipertrofia";
+const pageDescription = "FORJA es la plataforma de entrenamiento para hipertrofia y asesoría 1-a-1: registra series, RIR/RPE, nutrición y analiza cada sesión con inteligencia artificial.";
+const faqs = [
+  {
+    q: "¿Cómo funciona la asesoría 1-a-1 en FORJA?",
+    a: "Al crear tu cuenta completas una evaluación inicial con tus objetivos, historial y disponibilidad. Tu entrenador diseña tu mesociclo semanal y plan nutricional desde el panel de coach, y ambos ven tu progreso, volumen por grupo muscular y adherencia en tiempo real.",
+  },
+  {
+    q: "¿Puedo registrar mis series sin conexión en el gimnasio?",
+    a: "Sí. FORJA funciona como PWA instalable en iOS y Android con persistencia local de sesión y cola de sincronización offline. Si pierdes señal en el sótano o vestuario, tus series y marcas quedan guardadas en el dispositivo y se sincronizan automáticamente al recuperar red.",
+  },
+  {
+    q: "¿Cómo mide FORJA la intensidad y mis récords personales?",
+    a: "Cada serie registra peso en kilogramos, repeticiones y RIR o RPE. En sets de 1 a 12 repeticiones, FORJA calcula automáticamente tu 1RM estimado mediante la fórmula de Epley y te alerta al instante cuando superas tu marca histórica en cualquier ejercicio.",
+  },
+  {
+    q: "¿Qué incluye el seguimiento nutricional?",
+    a: "Tu entrenador puede asignarte metas calóricas, distribución de proteína, carbohidratos y grasas, y comidas organizadas por franja horaria. Además puedes registrar comidas frecuentes y generar automáticamente tu lista de supermercado semanal o mensual.",
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "FORJA Hypertrophy",
+      "url": siteOrigin,
+      "logo": `${siteOrigin}/isotipo-512.webp`,
+      "email": "privacidad@forjahypertrophy.com"
+    },
+    {
+      "@type": "WebSite",
+      "name": "FORJA Hypertrophy",
+      "url": siteOrigin,
+      "inLanguage": "es"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "FORJA Hypertrophy",
+      "applicationCategory": "HealthApplication",
+      "operatingSystem": "Web, iOS, Android",
+      "description": pageDescription,
+      "url": siteOrigin
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": faqs.map((item) => ({
+        "@type": "Question",
+        "name": item.q,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": item.a
+        }
+      }))
+    }
+  ]
+};
 ---
 
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark" style="color-scheme: dark;">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="description" content="FORJA es la app de entrenamiento para hipertrofia — registra series, analiza progreso y optimiza cada sesión con inteligencia artificial." />
-    <title>FORJA Hypertrophy - Transforma tu físico</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content={pageDescription} />
+    <title>{pageTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={`${siteOrigin}/`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FORJA Hypertrophy" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={`${siteOrigin}/`} />
+    <meta property="og:image" content={`${siteOrigin}/isotipo-512.webp`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={`${siteOrigin}/isotipo-512.webp`} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <!-- PWA: necesario para que el navegador ofrezca instalar desde la landing -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -44,28 +117,20 @@ if (user) {
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     </noscript>
-    <script is:inline>
-      // Immediate execution to prevent scroll jumps
-      if ('scrollRestoration' in history) {
-        history.scrollRestoration = 'manual';
-      }
-      window.scrollTo(0, 0);
-      
-      // Secondary check once DOM is ready but before full load
-      document.addEventListener('DOMContentLoaded', () => {
-        if (!window.location.hash) {
-          window.scrollTo(0, 0);
-        }
-      });
-    </script>
   </head>
   <body class="min-h-screen relative overflow-x-hidden">
+    <a
+      href="#hero"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-blue-600 focus:text-white focus:text-xs focus:font-bold"
+    >
+      Saltar al contenido
+    </a>
     <!-- Background -->
     <div class="absolute inset-0 bg-black"></div>
     <div class="absolute inset-0 bg-gradient-to-b from-transparent via-blue-950/20 to-indigo-950/30"></div>
 
-    <!-- Animated Floating Header -->
-    <LandingHeader client:load />
+    <!-- Floating Header -->
+    <LandingHeader isSignedIn={false} client:load />
 
     <!-- Hero Section -->
     <section id="hero" class="relative z-10 pt-[clamp(6rem,15vh,10rem)] pb-[clamp(4rem,10vh,8rem)]">
@@ -78,27 +143,27 @@ if (user) {
           </div>
 
           <!-- Main Heading -->
-          <h1 class="text-[clamp(2.5rem,10vw,7rem)] font-black leading-[1.05] tracking-tight">
-            <span class="text-white">Transforma</span>
+          <h1 class="text-[clamp(2.5rem,8vw,5.75rem)] font-black leading-[1.04] tracking-tight text-balance">
+            <span class="text-white">Forja cada serie</span>
             <br />
-            <span class="text-gradient-animated">tu físico</span>
+            <span class="text-blue-400">con precisión</span>
           </h1>
 
           <!-- Description -->
           <p
-            class="text-[clamp(1.125rem,1.5vw,1.35rem)] text-white/60 leading-relaxed max-w-5xl mx-auto"
+            class="text-[clamp(1.0625rem,1.5vw,1.25rem)] text-white/75 leading-relaxed max-w-3xl mx-auto text-pretty"
           >
-            Trackea tus workouts, mide tu progreso y alcanza tus metas de hipertrofia con nuestra plataforma diseñada para atletas serios.
+            Sistema de entrenamiento de hipertrofia y nutrición para asesoría 1-a-1: registra cargas, RIR/RPE, récords personales y recibe análisis técnico al terminar tu sesión.
           </p>
 
           <!-- CTA Buttons -->
           <div class="flex flex-col sm:flex-row items-center justify-center gap-[clamp(1rem,3vw,1.5rem)] pt-4">
             <a 
               href="/register"
-              class="group w-full sm:w-auto px-10 py-5 rounded-full text-[clamp(1rem,1.5vw,1.125rem)] font-bold text-white bg-blue-600/20 hover:bg-blue-600/30 backdrop-blur-xl border border-blue-500/30 hover:border-blue-500/50 transition-all shadow-[0_0_30px_rgba(37,99,235,0.15)] hover:scale-105 flex items-center justify-center gap-3 cursor-pointer"
+              class="group w-full sm:w-auto min-h-[48px] px-10 py-4 rounded-full text-[clamp(1rem,1.5vw,1.125rem)] font-bold text-white bg-blue-600 hover:bg-blue-500 active:scale-[0.97] border border-blue-400/40 transition-colors shadow-lg shadow-blue-600/20 flex items-center justify-center gap-3 cursor-pointer"
             >
               Comenzar Ahora 
-              <svg class="w-5 h-5 transition-transform duration-500 group-hover:translate-x-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5 transition-transform duration-200 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
               </svg>
             </a>
@@ -107,61 +172,23 @@ if (user) {
             </div>
           </div>
 
-          <!-- Stats -->
-          <div class="relative pt-[clamp(2rem,8vw,4rem)] pb-20">
-            <!-- Grid Background for Stats -->
-            <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none"></div>
-            
-            <div class="relative grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[clamp(2rem,6vw,4rem)] max-w-5xl mx-auto px-6">
-              <!-- Stat 1 -->
-              <div class="flex flex-col items-center justify-center text-center group">
-                <div class="relative inline-flex flex-col items-center justify-center">
-                  <div class="text-[clamp(4rem,12vw,7rem)] font-black tracking-tighter leading-none bg-clip-text text-transparent bg-gradient-to-b from-white from-35% via-white/50 to-black to-75% select-none transition-transform duration-500 group-hover:scale-[1.02]">
-                    500+
-                  </div>
-                  <div class="absolute bottom-[-5%] w-full flex justify-center z-10">
-                    <div class="text-[clamp(1.5rem,4vw,2.5rem)] font-bold text-white tracking-tight drop-shadow-[0_8px_16px_rgba(0,0,0,1)] leading-none">
-                      ejercicios
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-[clamp(2rem,6vw,3rem)] text-[10px] md:text-xs text-white/40 font-bold uppercase tracking-widest max-w-[150px] leading-tight">
-                  Biblioteca Pro
-                </div>
+          <!-- Verifiable Product Capabilities -->
+          <div class="relative pt-[clamp(2.5rem,7vw,4rem)] pb-16">
+            <div class="relative grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              <div class="p-6 rounded-2xl bg-[#0A0A0B] border border-white/10 text-center space-y-1.5">
+                <p class="text-3xl md:text-4xl font-black text-white tracking-tight tabular-nums">1,324</p>
+                <p class="text-xs font-black text-blue-400 uppercase tracking-widest">Ejercicios con técnica</p>
+                <p class="text-xs text-white/65">GIF demostrativo e instrucciones paso a paso</p>
               </div>
-
-              <!-- Stat 2 -->
-              <div class="flex flex-col items-center justify-center text-center group">
-                <div class="relative inline-flex flex-col items-center justify-center">
-                  <div class="text-[clamp(4rem,12vw,7rem)] font-black tracking-tighter leading-none bg-clip-text text-transparent bg-gradient-to-b from-white from-35% via-white/50 to-black to-75% select-none transition-transform duration-500 group-hover:scale-[1.02]">
-                    1000+
-                  </div>
-                  <div class="absolute bottom-[-5%] w-full flex justify-center z-10">
-                    <div class="text-[clamp(1.5rem,4vw,2.5rem)] font-bold text-white tracking-tight drop-shadow-[0_8px_16px_rgba(0,0,0,1)] leading-none">
-                      usuarios
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-[clamp(2rem,6vw,3rem)] text-[10px] md:text-xs text-white/40 font-bold uppercase tracking-widest max-w-[150px] leading-tight">
-                  Comunidad Activa
-                </div>
+              <div class="p-6 rounded-2xl bg-[#0A0A0B] border border-white/10 text-center space-y-1.5">
+                <p class="text-3xl md:text-4xl font-black text-white tracking-tight">RIR / RPE</p>
+                <p class="text-xs font-black text-emerald-400 uppercase tracking-widest">1RM Epley automático</p>
+                <p class="text-xs text-white/65">Progresión sugerida y alerta instantánea de PR</p>
               </div>
-
-              <!-- Stat 3 -->
-              <div class="flex flex-col items-center justify-center text-center group">
-                <div class="relative inline-flex flex-col items-center justify-center">
-                  <div class="text-[clamp(4rem,12vw,7rem)] font-black tracking-tighter leading-none bg-clip-text text-transparent bg-gradient-to-b from-white from-35% via-white/50 to-black to-75% select-none transition-transform duration-500 group-hover:scale-[1.02]">
-                    24/7
-                  </div>
-                  <div class="absolute bottom-[-5%] w-full flex justify-center z-10">
-                    <div class="text-[clamp(1.5rem,4vw,2.5rem)] font-bold text-white tracking-tight drop-shadow-[0_8px_16px_rgba(0,0,0,1)] leading-none">
-                      tracking
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-[clamp(2rem,6vw,3rem)] text-[10px] md:text-xs text-white/40 font-bold uppercase tracking-widest max-w-[150px] leading-tight">
-                  Soporte Total
-                </div>
+              <div class="p-6 rounded-2xl bg-[#0A0A0B] border border-white/10 text-center space-y-1.5">
+                <p class="text-3xl md:text-4xl font-black text-white tracking-tight">Offline</p>
+                <p class="text-xs font-black text-orange-400 uppercase tracking-widest">PWA instalable</p>
+                <p class="text-xs text-white/65">Registra sin señal y sincroniza al volver</p>
               </div>
             </div>
           </div>
@@ -170,288 +197,209 @@ if (user) {
     </section>
 
     <!-- Features Section -->
-    <section id="features" class="relative z-10 py-[clamp(4rem,10vw,8rem)] @container">
+    <section id="features" class="relative z-10 py-[clamp(4rem,10vw,7rem)] @container">
       <div class="max-w-7xl mx-auto px-6">
-        <div class="text-center space-y-4 mb-[clamp(3rem,8vw,5rem)]">
-          <h2 class="text-[clamp(2.5rem,7vw,5rem)] font-black text-white leading-tight">
-            Todo lo que necesitas
+        <div class="text-center space-y-4 mb-[clamp(3rem,7vw,4.5rem)]">
+          <h2 class="text-[clamp(2.25rem,6vw,4.25rem)] font-black text-white leading-tight text-balance">
+            Diseñado para el piso del gimnasio
           </h2>
           <p
-            class="text-[clamp(1.125rem,2vw,1.25rem)] text-white/70 max-w-4xl mx-auto"
+            class="text-[clamp(1.0625rem,2vw,1.25rem)] text-white/75 max-w-3xl mx-auto text-pretty"
           >
-            Herramientas profesionales para llevar tu entrenamiento al siguiente nivel
+            Cada pantalla responde a una necesidad real entre series: velocidad de captura, contexto de tu última sesión y retroalimentación de tu entrenador.
           </p>
         </div>
 
-        <!-- Feature Grid - Modern Auto-fit -->
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,350px),1fr))] gap-6 @container">
+        <!-- Feature Grid -->
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-6 @container">
           <!-- Feature 1 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-blue-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20 shadow-[0_0_20px_rgba(59,130,246,0.15)]">
-                <svg class="w-[50%] h-[50%] text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Tracking Inteligente</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Registra cada serie, rep y peso. Analiza tu progreso con gráficos detallados y métricas avanzadas.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-blue-500/15 flex items-center justify-center border border-blue-500/25">
+              <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Combat Mode en vivo</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Registra peso, repeticiones y RIR con referencia visible de tu sesión previa, cronómetro de descanso y detección automática de récords personales.
+              </p>
             </div>
           </div>
 
           <!-- Feature 2 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-emerald-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
-                <svg class="w-[50%] h-[50%] text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Programas de Élite</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Crea y sigue programas diseñados específicamente para tus objetivos de hipertrofia y fuerza.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 flex items-center justify-center border border-emerald-500/25">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Mesociclos dirigidos por coach</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Tu entrenador programa cada día de la semana con series objetivo, rango de repeticiones, RIR prescrito y notas técnicas específicas.
+              </p>
             </div>
           </div>
 
           <!-- Feature 3 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-orange-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-orange-500/10 flex items-center justify-center border border-orange-500/20 shadow-[0_0_20px_rgba(249,115,22,0.15)]">
-                <svg class="w-[50%] h-[50%] text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.879 16.121A3 3 0 1012.015 11L11 14l2.828 2.828z"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Racha de Poder</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Mantén tu consistencia con nuestro sistema de rachas. Nunca más pierdas tu momentum.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-orange-500/15 flex items-center justify-center border border-orange-500/25">
+              <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Volumen y recuperación muscular</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Visualiza cuántas series efectivas acumulas cada 7 días por grupo muscular y los días de recuperación desde tu último estímulo.
+              </p>
             </div>
           </div>
 
           <!-- Feature 4 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-purple-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-purple-500/10 flex items-center justify-center border border-purple-500/20 shadow-[0_0_20px_rgba(168,85,247,0.15)]">
-                <svg class="w-[50%] h-[50%] text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Métricas Avanzadas</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Registra peso, perímetros y fotos de progreso. Visualiza tu transformación física mes a mes.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-purple-500/15 flex items-center justify-center border border-purple-500/25">
+              <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Simetría y composición corporal</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Registra peso, porcentaje graso, perímetros bilaterales (brazos, muslos, pantorrillas), biofeedback de sueño/estrés y fotos de evolución.
+              </p>
             </div>
           </div>
 
           <!-- Feature 5 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-yellow-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20 shadow-[0_0_20px_rgba(234,179,8,0.15)]">
-                <svg class="w-[50%] h-[50%] text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Macros & Nutrición</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Trackea macros y calorías. Optimiza tu nutrición para maximizar tu ganancia muscular.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 flex items-center justify-center border border-amber-500/25">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Fuel Lab y lista de compras</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Consulta tu plan alimenticio por comida, registra macros diarios y genera automáticamente la lista de supermercado semanal o mensual.
+              </p>
             </div>
           </div>
 
           <!-- Feature 6 -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 overflow-hidden @container">
-            <div class="absolute inset-0 bg-gradient-to-br from-indigo-600/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <div class="relative space-y-[clamp(1rem,3cqw,1.5rem)]">
-              <div class="w-[clamp(2.5rem,8cqw,3.5rem)] h-[clamp(2.5rem,8cqw,3.5rem)] rounded-xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 shadow-[0_0_20px_rgba(99,102,241,0.15)]">
-                <svg class="w-[50%] h-[50%] text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
-                </svg>
-              </div>
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white tracking-tight">Récords Personales</h3>
-                <p class="text-[clamp(0.875rem,2.5cqw,1rem)] text-white/50 leading-relaxed">
-                  Celebra cada PR. El sistema guarda automáticamente tus récords personales en cada ejercicio.
-                </p>
-              </div>
+          <div class="p-7 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors space-y-4">
+            <div class="w-11 h-11 rounded-xl bg-blue-500/15 flex items-center justify-center border border-blue-500/25">
+              <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+              </svg>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-xl font-bold text-white tracking-tight">Diagnóstico de El Arquitecto</h3>
+              <p class="text-sm text-white/70 leading-relaxed">
+                Al finalizar la sesión, recibe un análisis técnico sobre degradación de repeticiones, umbral de esfuerzo y ajustes concretos para la próxima semana.
+              </p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Pricing Section -->
+    <!-- Coaching / Acceso Section -->
     <section id="pricing" class="relative z-10 py-[clamp(4rem,12vw,10rem)] @container">
       <div class="max-w-7xl mx-auto px-6">
         <div class="text-center space-y-4 mb-[clamp(3rem,10vw,6rem)]">
           <h2 class="text-[clamp(2.5rem,7vw,5rem)] font-black text-white leading-tight">
-            Planes de Entrenamiento
+            Asesoría 1-a-1 en FORJA
           </h2>
           <p
-            class="text-[clamp(1.125rem,1.5vw,1.25rem)] text-white/70 max-w-5xl mx-auto"
+            class="text-[clamp(1.125rem,1.5vw,1.25rem)] text-white/75 max-w-4xl mx-auto"
           >
-            Invierte en tu físico con herramientas de élite diseñadas para maximizar la hipertrofia muscular y el rendimiento atlético.
+            Un sistema privado diseñado para que coach y atleta trabajen sobre el mismo plan: mesociclos, nutrición, RIR/RPE y análisis técnico post-sesión.
           </p>
         </div>
 
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-[clamp(1.5rem,3vw,2rem)] items-stretch">
-          <!-- Basic Plan -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 flex flex-col h-full overflow-hidden @container">
-            <div class="relative z-10 space-y-8 flex-grow">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-[clamp(1.5rem,3vw,2rem)] max-w-5xl mx-auto items-stretch">
+          <!-- Athlete Access -->
+          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-colors flex flex-col h-full overflow-hidden">
+            <div class="relative z-10 space-y-6 flex-grow">
               <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white">Esencial</h3>
-                <p class="text-white/55 text-sm">Ideal para principiantes enfocados en la técnica.</p>
-              </div>
-              
-              <div class="relative inline-flex items-end">
-                <span class="text-[clamp(3.5rem,8cqw,4.5rem)] font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-b from-white from-50% to-black leading-none">
-                  $0
-                </span>
-                <span class="text-xs font-bold text-white/55 uppercase tracking-widest ml-2 mb-1">/mes</span>
+                <div class="inline-flex px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-white/75 uppercase tracking-widest">Atleta</div>
+                <h3 class="text-[clamp(1.5rem,4cqw,1.75rem)] font-black text-white pt-2">Acceso Asesorado</h3>
+                <p class="text-white/65 text-sm">Pensado para registrar cada serie en el gimnasio con cero fricción y claridad total.</p>
               </div>
 
-              <div class="space-y-4 py-6 border-t border-white/5">
+              <div class="space-y-4 py-6 border-t border-white/10">
                 <ul class="space-y-4">
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">3 rutinas semanales</span>
+                  <li class="flex items-center gap-3 text-white/85">
+                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-sm font-medium">Mesociclo semanal y prescripción de RIR/RPE</span>
                   </li>
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">Biblioteca 500+ ejercicios</span>
+                  <li class="flex items-center gap-3 text-white/85">
+                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-sm font-medium">Biblioteca con 1,300+ ejercicios y técnica paso a paso</span>
                   </li>
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">Historial básico</span>
+                  <li class="flex items-center gap-3 text-white/85">
+                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-sm font-medium">Plan nutricional, macros y lista de supermercado</span>
+                  </li>
+                  <li class="flex items-center gap-3 text-white/85">
+                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-sm font-medium">Detección automática de PRs y análisis post-sesión</span>
                   </li>
                 </ul>
               </div>
             </div>
 
-            <a 
+            <a
               href="/register"
-              class="relative z-10 mt-8 w-full py-4 px-6 rounded-2xl text-center font-bold text-white border border-white/10 bg-white/5 hover:bg-white/10 transition-all cursor-pointer text-sm"
+              class="relative z-10 mt-6 w-full min-h-[48px] py-4 px-6 rounded-2xl text-center font-bold text-white border border-white/15 bg-white/5 hover:bg-white/10 transition-colors cursor-pointer text-sm flex items-center justify-center"
             >
-              Comenzar Gratis
+              Crear Cuenta de Atleta
             </a>
           </div>
 
-          <!-- Pro Plan -->
-          <div class="group relative p-[1px] rounded-[2.5rem] bg-gradient-to-b from-blue-500/50 via-blue-500/10 to-transparent transition-all duration-500 hover:scale-[1.02] @container">
+          <!-- Coach Access -->
+          <div class="group relative p-[1px] rounded-[2.5rem] bg-gradient-to-b from-blue-500/50 via-blue-500/10 to-transparent flex flex-col h-full">
             <div class="relative h-full p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2.4rem] bg-[#0A0A0B] flex flex-col overflow-hidden">
-              <div class="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 blur-[100px] -z-10"></div>
-              
-              <div class="relative z-10 space-y-8 flex-grow">
-                <div class="space-y-4">
-                  <div class="inline-flex px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-[10px] font-bold text-blue-400 uppercase tracking-widest">Recomendado</div>
-                  <h3 class="text-[clamp(1.5rem,5cqw,1.75rem)] font-black text-white">FORJA Pro</h3>
-                  <p class="text-white/50 text-sm">Para atletas serios buscando hipertrofia máxima.</p>
-                </div>
-                
-                <div class="relative inline-flex items-end">
-                  <span class="text-[clamp(4rem,10cqw,5.5rem)] font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-b from-white from-50% to-black leading-none">
-                    $12
-                  </span>
-                  <span class="text-xs font-bold text-white/55 uppercase tracking-widest ml-2 mb-1">/mes</span>
+              <div class="relative z-10 space-y-6 flex-grow">
+                <div class="space-y-2">
+                  <div class="inline-flex px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-xs font-bold text-blue-300 uppercase tracking-widest">Coach</div>
+                  <h3 class="text-[clamp(1.5rem,4cqw,1.75rem)] font-black text-white pt-2">Panel de Entrenador</h3>
+                  <p class="text-white/65 text-sm">Control centralizado de tus asesorados con código de invitación privado.</p>
                 </div>
 
                 <div class="space-y-4 py-6 border-t border-white/10">
                   <ul class="space-y-4">
                     <li class="flex items-center gap-3 text-white">
-                      <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                      <span class="text-sm font-semibold">Rutinas ilimitadas</span>
+                      <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                      <span class="text-sm font-semibold">Revisión de evaluación inicial por atleta</span>
                     </li>
                     <li class="flex items-center gap-3 text-white">
-                      <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                      <span class="text-sm font-semibold">Análisis avanzado RPE/RIR</span>
+                      <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                      <span class="text-sm font-semibold">Editor de programas y plantillas maestras</span>
                     </li>
                     <li class="flex items-center gap-3 text-white">
-                      <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                      <span class="text-sm font-semibold">Macros Inteligentes</span>
+                      <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                      <span class="text-sm font-semibold">Asignación de planes alimenticios y metas diarias</span>
                     </li>
                     <li class="flex items-center gap-3 text-white">
-                      <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                      <span class="text-sm font-semibold">Sincronización Total</span>
+                      <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                      <span class="text-sm font-semibold">Seguimiento de adherencia, volumen y medidas</span>
                     </li>
                   </ul>
                 </div>
               </div>
 
-              <a 
-                href="/register"
-                class="group relative z-10 mt-8 w-full py-4 px-6 rounded-xl text-center text-sm font-bold text-white bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 hover:border-blue-500/50 transition-all flex items-center justify-center gap-3 shadow-lg shadow-blue-500/10 cursor-pointer"
-            >
-                <span>Obtener Pro</span>
-                <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+              <a
+                href="/login"
+                class="group relative z-10 mt-6 w-full min-h-[48px] py-4 px-6 rounded-xl text-center text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 transition-colors flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20 cursor-pointer"
+              >
+                <span>Entrar como Entrenador</span>
+                <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
               </a>
             </div>
           </div>
-
-          <!-- Team Plan -->
-          <div class="group relative p-[clamp(1.5rem,4cqw,2.5rem)] rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 hover:border-white/20 transition-all duration-500 flex flex-col h-full overflow-hidden @container">
-            <div class="relative z-10 space-y-8 flex-grow">
-              <div class="space-y-2">
-                <h3 class="text-[clamp(1.25rem,4cqw,1.5rem)] font-bold text-white">Equipo</h3>
-                <p class="text-white/55 text-sm">Gestiona múltiples atletas y optimiza su progreso.</p>
-              </div>
-              
-              <div class="relative inline-flex items-end">
-                <span class="text-[clamp(3.5rem,8cqw,4.5rem)] font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-b from-white from-50% to-black leading-none">
-                  $49
-                </span>
-                <span class="text-xs font-bold text-white/55 uppercase tracking-widest ml-2 mb-1">/mes</span>
-              </div>
-
-              <div class="space-y-4 py-6 border-t border-white/5">
-                <ul class="space-y-4">
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">Hasta 15 perfiles</span>
-                  </li>
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">Dashboard grupal</span>
-                  </li>
-                  <li class="flex items-center gap-3 text-white/70">
-                    <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                    <span class="text-sm font-medium">Exportación PDF/CSV</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <a 
-              href="/register"
-              class="relative z-10 mt-8 w-full py-4 px-6 rounded-2xl text-center font-bold text-white border border-white/10 bg-white/5 hover:bg-white/10 transition-all cursor-pointer text-sm"
-            >
-              Contactar
-            </a>
-          </div>
-        </div>
-        
-        <!-- SEO Footer for Pricing -->
-        <div class="mt-20 pt-10 border-t border-white/5 text-center">
-          <p class="text-white/55 text-[clamp(0.75rem,1.5vw,0.875rem)] max-w-3xl mx-auto italic leading-relaxed">
-            * Todos los planes incluyen acceso a nuestra comunidad de hipertrofia y soporte técnico 24/7. 
-            Optimiza tu entrenamiento de fuerza con FORJA, la plataforma líder en seguimiento de hipertrofia y culturismo natural.
-          </p>
         </div>
       </div>
     </section>
@@ -465,40 +413,60 @@ if (user) {
             <div class="space-y-6">
               <h2 class="text-[clamp(3rem,8vw,5.5rem)] font-black text-white leading-[1.1] tracking-tighter">
                 Nuestra <br />
-                <span class="bg-clip-text text-transparent bg-gradient-to-b from-white/20 to-transparent">Esencia</span>
+                <span class="text-white/75">Esencia</span>
               </h2>
               <p 
-                class="text-[clamp(1.125rem,1.5vw,1.35rem)] text-white/60 leading-relaxed"
+                class="text-[clamp(1.0625rem,1.5vw,1.25rem)] text-white/75 leading-relaxed"
               >
-                FORJA no es solo un tracker; es el nexo donde la <span class="text-white font-semibold">ciencia de la hipertrofia</span> se encuentra con la ingeniería de vanguardia. Nacimos para atletas que entienden que cada serie cuenta.
+                FORJA no es solo un tracker; es el nexo donde la <span class="text-white font-semibold">ciencia de la hipertrofia</span> se encuentra con la ingeniería práctica. Nacimos para atletas y entrenadores que saben que cada serie cuenta.
               </p>
             </div>
 
-            <div class="space-y-[clamp(1.5rem,4vw,2.5rem)]">
-              <div class="flex gap-6 items-start group">
-                <div class="w-12 h-12 rounded-xl bg-[#0A0A0B] border border-white/10 flex items-center justify-center shrink-0 text-white font-black text-sm transition-colors group-hover:border-blue-500/50 shadow-lg">01</div>
-                <div class="space-y-2">
-                  <h3 class="text-[clamp(1.125rem,3vw,1.25rem)] font-bold text-white">Precisión Analítica</h3>
-                  <p class="text-white/50 text-sm leading-relaxed">Algoritmos diseñados para optimizar el volumen de entrenamiento y la recuperación sistémica.</p>
+            <div class="space-y-6">
+              <div class="flex gap-5 items-start">
+                <div class="w-12 h-12 rounded-xl bg-[#0A0A0B] border border-white/15 flex items-center justify-center shrink-0 text-white font-black text-sm">01</div>
+                <div class="space-y-1.5">
+                  <h3 class="text-lg font-bold text-white">Precisión Analítica</h3>
+                  <p class="text-white/70 text-sm leading-relaxed">Control de volumen efectivo semanal por músculo, progresión de carga basada en RPE/RIR y estimación automática de 1RM.</p>
                 </div>
               </div>
-              <div class="flex gap-6 items-start group">
-                <div class="w-12 h-12 rounded-xl bg-[#0A0A0B] border border-white/10 flex items-center justify-center shrink-0 text-white font-black text-sm transition-colors group-hover:border-emerald-500/50 shadow-lg">02</div>
-                <div class="space-y-2">
-                  <h3 class="text-[clamp(1.125rem,3vw,1.25rem)] font-bold text-white">Filosofía de Forja</h3>
-                  <p class="text-white/50 text-sm leading-relaxed">Creemos en el entrenamiento basado en evidencia y en la mejora continua del rendimiento humano.</p>
+              <div class="flex gap-5 items-start">
+                <div class="w-12 h-12 rounded-xl bg-[#0A0A0B] border border-white/15 flex items-center justify-center shrink-0 text-white font-black text-sm">02</div>
+                <div class="space-y-1.5">
+                  <h3 class="text-lg font-bold text-white">Filosofía de Forja</h3>
+                  <p class="text-white/70 text-sm leading-relaxed">Entrenamiento basado en evidencia, adherencia medible y comunicación clara entre coach y atleta.</p>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Visual Element -->
-          <div class="relative aspect-square rounded-[3rem] bg-[#0A0A0B] border border-white/5 overflow-hidden group shadow-2xl">
-            <!-- Grid Overlay inside visual box -->
-            <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:30px_30px] pointer-events-none"></div>
-            
+          <div class="relative aspect-square rounded-3xl bg-[#0A0A0B] border border-white/10 overflow-hidden shadow-2xl">
             <FluidGraphic client:load />
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section (extractable answers for Search & AI engines) -->
+    <section id="faq" class="relative z-10 py-[clamp(3rem,8vw,6rem)]">
+      <div class="max-w-4xl mx-auto px-6 space-y-10">
+        <div class="text-center space-y-3">
+          <h2 class="text-[clamp(2rem,5vw,3.25rem)] font-black text-white leading-tight text-balance">
+            Preguntas Frecuentes
+          </h2>
+          <p class="text-sm sm:text-base text-white/70 max-w-2xl mx-auto">
+            Detalles técnicos sobre la asesoría, el funcionamiento sin conexión y la gestión nutricional.
+          </p>
+        </div>
+
+        <div class="grid gap-4">
+          {faqs.map((item) => (
+            <article class="p-6 rounded-2xl bg-[#0A0A0B] border border-white/10 space-y-2">
+              <h3 class="text-base sm:text-lg font-bold text-white">{item.q}</h3>
+              <p class="text-sm text-white/70 leading-relaxed">{item.a}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
@@ -522,100 +490,53 @@ if (user) {
               </div>
               
               <div class="flex items-center gap-4">
-                <a href="#" aria-label="Instagram de FORJA" class="group w-[clamp(2.25rem,5vw,2.5rem)] h-[clamp(2.25rem,5vw,2.5rem)] rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-500/30 transition-all duration-300">
-                  <svg class="w-[40%] h-[40%] text-white/40 group-hover:text-blue-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.058-1.69-.072-4.949-.072zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                </a>
-                <a href="#" aria-label="Twitter / X de FORJA" class="group w-[clamp(2.25rem,5vw,2.5rem)] h-[clamp(2.25rem,5vw,2.5rem)] rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-500/30 transition-all duration-300">
-                  <svg class="w-[40%] h-[40%] text-white/40 group-hover:text-blue-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.84 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                <a href="mailto:privacidad@forjahypertrophy.com" aria-label="Contacto por correo de FORJA" class="group w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-500/30 transition-colors">
+                  <svg class="w-4 h-4 text-white/70 group-hover:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                 </a>
               </div>
             </div>
 
             <!-- Links Sections - Distributing space -->
             <div class="lg:col-span-7 grid grid-cols-2 md:grid-cols-3 gap-[clamp(2rem,5vw,3rem)]">
-              <div class="space-y-6">
-                <h4 class="text-white font-bold text-[clamp(0.65rem,1.5vw,0.75rem)] uppercase tracking-[0.25em]">Explorar</h4>
-                <ul class="space-y-4">
-                  <li><a href="#features" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Features</a></li>
-                  <li><a href="#pricing" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Planes</a></li>
-                  <li><a href="#about" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Acerca</a></li>
+              <div class="space-y-4">
+                <h4 class="text-white font-bold text-xs uppercase tracking-[0.2em]">Explorar</h4>
+                <ul class="space-y-1">
+                  <li><a href="#features" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Características</a></li>
+                  <li><a href="/ejercicios" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Ejercicios</a></li>
+                  <li><a href="#pricing" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Asesoría</a></li>
+                  <li><a href="#about" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Acerca</a></li>
                 </ul>
               </div>
 
-              <div class="space-y-6">
-                <h4 class="text-white font-bold text-[clamp(0.65rem,1.5vw,0.75rem)] uppercase tracking-[0.25em]">App</h4>
-                <ul class="space-y-4">
-                  <li><a href="/login" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Login</a></li>
-                  <li><a href="/register" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Registro</a></li>
-                  <li><a href="/dashboard" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Dashboard</a></li>
+              <div class="space-y-4">
+                <h4 class="text-white font-bold text-xs uppercase tracking-[0.2em]">App</h4>
+                <ul class="space-y-1">
+                  <li><a href="/login" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Login</a></li>
+                  <li><a href="/register" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Registro</a></li>
                 </ul>
               </div>
 
-              <div class="space-y-6 col-span-2 md:col-span-1">
-                <h4 class="text-white font-bold text-[clamp(0.65rem,1.5vw,0.75rem)] uppercase tracking-[0.25em]">Legal</h4>
-                <ul class="space-y-4">
-                  <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Privacidad</a></li>
-                  <li><a href="#" class="text-white/40 hover:text-white transition-colors text-sm font-medium">Términos</a></li>
+              <div class="space-y-4 col-span-2 md:col-span-1">
+                <h4 class="text-white font-bold text-xs uppercase tracking-[0.2em]">Legal</h4>
+                <ul class="space-y-1">
+                  <li><a href="/privacy" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Privacidad</a></li>
+                  <li><a href="mailto:privacidad@forjahypertrophy.com" class="inline-flex items-center min-h-[44px] text-white/65 hover:text-white transition-colors text-sm font-medium">Contacto</a></li>
                 </ul>
               </div>
             </div>
           </div>
 
-          <div class="mt-[clamp(3rem,6vw,4rem)] pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-            <p class="text-white/20 text-[clamp(0.5rem,1vw,0.65rem)] font-bold uppercase tracking-[0.4em]">
+          <div class="mt-[clamp(3rem,6vw,4rem)] pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6">
+            <p class="text-white/55 text-xs font-bold uppercase tracking-[0.3em]">
               © 2026 FORJA HYPERTROPHY APP
             </p>
-            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/5">
+            <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/10">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
-              <span class="text-[clamp(0.5rem,1vw,0.65rem)] font-bold text-white/40 uppercase tracking-widest">Systems Online</span>
+              <span class="text-xs font-bold text-white/65 uppercase tracking-widest">Systems Online</span>
             </div>
           </div>
         </div>
       </div>
     </footer>
-
-    <script>
-      // Optimized smooth scroll with custom easing and duration
-      function initSmoothScroll() {
-        document.addEventListener('click', function(e) {
-          const anchor = e.target.closest('a[href^="#"]');
-          if (!anchor) return;
-
-          const href = anchor.getAttribute('href');
-          if (!href || href === '#') return;
-
-          const target = document.querySelector(href);
-          if (!target) return;
-
-          e.preventDefault();
-
-          const targetPosition = target.getBoundingClientRect().top + window.pageYOffset;
-          const startPosition = window.pageYOffset;
-          const distance = targetPosition - startPosition;
-          const duration = 1200; // Smoother and longer duration (1.2s)
-          let start = null;
-
-          function step(timestamp) {
-            if (!start) start = timestamp;
-            const progress = timestamp - start;
-            
-            // Easing function: easeInOutCubic (smoother acceleration and deceleration)
-            const t = Math.min(progress / duration, 1);
-            const easing = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-            window.scrollTo(0, startPosition + distance * easing);
-
-            if (progress < duration) {
-              window.requestAnimationFrame(step);
-            }
-          }
-
-          window.requestAnimationFrame(step);
-        });
-      }
-
-      // Initialize on load
-      initSmoothScroll();
-    </script>
   </body>
 </html>

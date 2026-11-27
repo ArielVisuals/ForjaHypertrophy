@@ -7,8 +7,8 @@ import { WeeklyVolumeWidget } from "@/components/dashboard/WeeklyVolumeWidget";
 import { RecoveryInsightsWidget } from "@/components/dashboard/RecoveryInsightsWidget";
 import { ActivityHeatmap } from "@/components/dashboard/ActivityHeatmap";
 import { db } from "@/lib/db";
-import { workoutSessions, nutritionLogs, trainingPrograms, bodyMeasurements } from "@/lib/db/schema";
-import { eq, and, desc, isNotNull, gte, sql } from "drizzle-orm";
+import { workoutSessions, nutritionLogs, nutritionTargets, bodyMeasurements } from "@/lib/db/schema";
+import { eq, and, desc, isNotNull, gte } from "drizzle-orm";
 import { TodayPlanBanner } from "@/components/dashboard/TodayPlanBanner";
 import { getWeeklyVolumeByMuscle, getWeeklyDigest, getTodayCompletedSession } from "@/lib/db/workouts";
 import { getActiveProgramWithSchedule } from "@/lib/db/programs";
@@ -25,28 +25,48 @@ const userName = user?.displayName ?? "Atleta";
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 
-// Fetch Active Program (con schedule desde DB)
-const activeProgram = userId ? await getActiveProgramWithSchedule(userId) : null;
+const [
+  activeProgram,
+  todayNutrition,
+  lastMeasurement,
+  allSessions,
+  activeTargetRows,
+  { data: weeklyVolumeData },
+  { data: weeklyDigest },
+  { data: todaySessionData },
+] = userId
+  ? await Promise.all([
+      getActiveProgramWithSchedule(userId),
+      db
+        .select({ calories: nutritionLogs.calories, proteinG: nutritionLogs.proteinG })
+        .from(nutritionLogs)
+        .where(and(eq(nutritionLogs.userId, userId), gte(nutritionLogs.loggedAt, today))),
+      db.query.bodyMeasurements.findFirst({
+        where: eq(bodyMeasurements.userId, userId),
+        orderBy: desc(bodyMeasurements.measuredAt),
+        columns: { armLeftCm: true, armRightCm: true },
+      }),
+      db
+        .select({ startedAt: workoutSessions.startedAt })
+        .from(workoutSessions)
+        .where(and(eq(workoutSessions.userId, userId), isNotNull(workoutSessions.completedAt))),
+      db
+        .select({ calories: nutritionTargets.calories })
+        .from(nutritionTargets)
+        .where(and(eq(nutritionTargets.userId, userId), eq(nutritionTargets.active, true)))
+        .limit(1),
+      getWeeklyVolumeByMuscle(userId),
+      getWeeklyDigest(userId),
+      getTodayCompletedSession(userId),
+    ])
+  : [null, [], undefined, [], [], { data: [] }, { data: null }, { data: null }];
 
-// Fetch Today's Nutrition
-const todayNutrition = await db
-  .select()
-  .from(nutritionLogs)
-  .where(and(eq(nutritionLogs.userId, userId!), gte(nutritionLogs.loggedAt, today)));
+const targetCalories = activeTargetRows[0]?.calories ?? 2500;
 
 const nutritionTotals = todayNutrition.reduce((acc, log) => ({
   kcal: acc.kcal + Number(log.calories),
   prot: acc.prot + Number(log.proteinG || 0)
 }), { kcal: 0, prot: 0 });
-
-// Fetch Latest Measurement
-const lastMeasurement = await db.query.bodyMeasurements.findFirst({
-  where: eq(bodyMeasurements.userId, userId!),
-  orderBy: desc(bodyMeasurements.measuredAt)
-});
-
-// Fetch Basic Stats
-const allSessions = await db.select().from(workoutSessions).where(and(eq(workoutSessions.userId, userId!), isNotNull(workoutSessions.completedAt)));
 const totalWorkouts = allSessions.length;
 
 const startOfMonth = new Date();
@@ -77,18 +97,7 @@ const initialStats = {
   workoutsThisMonth,
 };
 
-// Weekly volume + digest + today check (parallel)
-const [
-  { data: weeklyVolumeData },
-  { data: weeklyDigest },
-  { data: todaySessionData },
-] = userId
-  ? await Promise.all([
-      getWeeklyVolumeByMuscle(userId),
-      getWeeklyDigest(userId),
-      getTodayCompletedSession(userId),
-    ])
-  : [{ data: [] }, { data: null }, { data: null }];
+// Weekly volume + digest + today check already fetched in Promise.all above
 
 // Pass the raw timestamp; the browser converts it to local date for comparison.
 const lastCompletedAt = todaySessionData?.completedAt
@@ -101,12 +110,12 @@ const lastCompletedAt = todaySessionData?.completedAt
 
     {needsEmailVerification && (
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 rounded-2xl bg-orange-500/[0.07] border border-orange-500/20">
-        <p class="text-[10px] font-black text-orange-300/90 uppercase tracking-widest">
+        <p class="text-[11px] font-black text-orange-300 uppercase tracking-widest">
           Verifica tu correo para asegurar tu cuenta
         </p>
         <button
           id="resend-verification"
-          class="shrink-0 px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest bg-orange-500/15 border border-orange-500/30 text-orange-300 hover:bg-orange-500/25 transition-all"
+          class="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest bg-orange-500/15 border border-orange-500/30 text-orange-300 hover:bg-orange-500/25 transition-colors"
         >
           Reenviar correo
         </button>
@@ -115,7 +124,7 @@ const lastCompletedAt = todaySessionData?.completedAt
         document.getElementById("resend-verification")?.addEventListener("click", async (e) => {
           const btn = e.currentTarget as HTMLButtonElement;
           btn.disabled = true;
-          btn.textContent = "Enviando...";
+          btn.textContent = "Enviando…";
           const res = await fetch("/api/auth/resend-verification", { method: "POST" }).catch(() => null);
           btn.textContent = res?.ok ? "Correo enviado" : "No se pudo enviar";
         });
@@ -129,21 +138,20 @@ const lastCompletedAt = todaySessionData?.completedAt
         <!-- Lado Izquierdo: Saludo y Transmisión (7 de 12 columnas) -->
         <div class="lg:col-span-7 flex flex-col justify-center space-y-6">
           <div class="space-y-1">
-            <p class="text-[10px] font-black text-blue-500/50 uppercase tracking-[0.4em] mb-2">SISTEMA OPERATIVO / V2.0</p>
-            <h1 class="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.9]">
-              <span class="text-white/20">HOLA,</span> {userName}
+            <p class="text-[11px] font-black text-blue-400/80 uppercase tracking-[0.35em] mb-2">SISTEMA OPERATIVO / V2.0</p>
+            <h1 class="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase leading-[0.95]">
+              <span class="text-white/55">HOLA,</span> {userName}
             </h1>
           </div>
 
           <!-- Transmisión Motivacional Compacta -->
-          <div class="flex items-center gap-4 py-3 px-6 rounded-xl bg-white/[0.02] border border-white/5 relative overflow-hidden group w-fit max-w-full">
-            <div class="absolute inset-y-0 left-0 w-1 bg-blue-600/50"></div>
+          <div class="flex items-center gap-4 py-3 px-5 rounded-xl bg-white/[0.03] border border-white/10 w-fit max-w-full">
             <div class="flex items-center gap-2 shrink-0">
-              <div class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></div>
-              <span class="text-[8px] font-black text-white/20 uppercase tracking-[0.2em] whitespace-nowrap">TRANSMISIÓN</span>
+              <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+              <span class="text-[11px] font-black text-white/60 uppercase tracking-[0.18em] whitespace-nowrap">TRANSMISIÓN</span>
             </div>
-            <div class="w-[1px] h-3 bg-white/10 shrink-0"></div>
-            <p class="text-white/50 text-[10px] md:text-xs font-bold uppercase tracking-wider italic leading-none">
+            <div class="w-[1px] h-3.5 bg-white/15 shrink-0"></div>
+            <p class="text-white/75 text-xs font-bold uppercase tracking-wider italic leading-snug">
               "{randomQuote}"
             </p>
           </div>
@@ -152,34 +160,34 @@ const lastCompletedAt = todaySessionData?.completedAt
         <!-- Lado Derecho: Misión Actual (5 de 12 columnas) -->
         <div class="lg:col-span-5 flex items-center">
           {activeProgram ? (
-            <div class="w-full relative group p-8 rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 overflow-hidden shadow-2xl transition-all hover:border-blue-500/30">
+            <div class="w-full relative group p-8 rounded-[2rem] bg-[#0A0A0B] border border-white/10 overflow-hidden shadow-2xl transition-colors hover:border-blue-500/30">
               <div class="absolute top-0 right-0 w-32 h-32 bg-blue-600/5 blur-3xl -z-10"></div>
               
               <div class="flex justify-between items-start mb-6">
-                <div class="text-[9px] font-black text-blue-500 uppercase tracking-widest flex items-center gap-2">
+                <div class="text-[11px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
                   MISIÓN ACTUAL
                 </div>
-                <span class="text-[9px] font-black text-white/20 uppercase tracking-widest">SEM {activeProgram.currentWeek}/{activeProgram.durationWeeks}</span>
+                <span class="text-[11px] font-black text-white/55 uppercase tracking-widest">SEM {activeProgram.currentWeek}/{activeProgram.durationWeeks}</span>
               </div>
               
               <div class="space-y-4">
                 <h2 class="text-2xl font-black text-white uppercase tracking-tighter truncate">{activeProgram.name}</h2>
                 <div class="space-y-2">
-                  <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                  <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
                     <div class="h-full bg-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] transition-all duration-1000" style={{ width: `${(activeProgram.currentWeek / activeProgram.durationWeeks) * 100}%` }}></div>
                   </div>
-                  <div class="flex justify-between text-[8px] font-black text-white/30 uppercase tracking-widest">
+                  <div class="flex justify-between text-[11px] font-black text-white/60 uppercase tracking-widest">
                      <span>AVANCE MESOCICLO</span>
-                     <span class="text-blue-400">{Math.round((activeProgram.currentWeek / activeProgram.durationWeeks) * 100)}%</span>
+                     <span class="text-blue-400 tabular-nums">{Math.round((activeProgram.currentWeek / activeProgram.durationWeeks) * 100)}%</span>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div class="w-full p-8 rounded-[2.5rem] border border-dashed border-white/5 flex flex-col items-center justify-center text-center gap-3 bg-white/[0.01]">
-              <p class="text-[10px] font-black text-white/20 uppercase tracking-widest">SIN MISIÓN ACTIVA</p>
-              <a href="/program" class="px-6 py-2 rounded-full bg-blue-600/10 border border-blue-600/20 text-[9px] font-black text-blue-400 uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all">Configurar Plan →</a>
+            <div class="w-full p-8 rounded-[2rem] border border-dashed border-white/15 flex flex-col items-center justify-center text-center gap-3 bg-white/[0.02]">
+              <p class="text-xs font-black text-white/60 uppercase tracking-widest">SIN MISIÓN ACTIVA</p>
+              <a href="/program" class="inline-flex items-center min-h-[44px] px-6 py-2 rounded-full bg-blue-600/15 border border-blue-500/30 text-[11px] font-black text-blue-300 uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-colors">Configurar Plan →</a>
             </div>
           )}
         </div>
@@ -202,12 +210,12 @@ const lastCompletedAt = todaySessionData?.completedAt
 
     <!-- Weekly Digest -->
     {weeklyDigest && (
-      <div class="w-full rounded-[2.5rem] bg-[#0A0A0B] border border-white/[0.07] overflow-hidden">
-        <div class="flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-white/[0.05]">
+      <div class="w-full rounded-[2rem] bg-[#0A0A0B] border border-white/10 overflow-hidden">
+        <div class="flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
           <!-- Label -->
           <div class="px-6 py-5 sm:py-6 flex items-center gap-3 shrink-0">
-            <div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
-            <span class="text-[8px] font-black text-white/25 uppercase tracking-[0.3em] whitespace-nowrap">SEMANA ACTUAL</span>
+            <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+            <span class="text-[11px] font-black text-white/60 uppercase tracking-[0.25em] whitespace-nowrap">SEMANA ACTUAL</span>
           </div>
           <!-- Stats -->
           {[
@@ -217,14 +225,14 @@ const lastCompletedAt = todaySessionData?.completedAt
             { label: "RPE PROM", value: weeklyDigest.avgRpe ? weeklyDigest.avgRpe.toString() : "—", sub: "ESFUERZO" },
           ].map(stat => (
             <div class="flex-1 px-6 py-4 sm:py-6 text-center">
-              <p class="text-[8px] font-black text-white/20 uppercase tracking-widest mb-1">{stat.label}</p>
+              <p class="text-[11px] font-black text-white/55 uppercase tracking-widest mb-1">{stat.label}</p>
               <p class="text-2xl font-black text-white tabular-nums">{stat.value}</p>
-              <p class="text-[7px] font-bold text-white/15 uppercase tracking-widest mt-0.5">{stat.sub}</p>
+              <p class="text-[11px] font-bold text-white/50 uppercase tracking-wider mt-0.5">{stat.sub}</p>
             </div>
           ))}
           <!-- CTA -->
           <div class="px-6 py-5 flex items-center justify-center shrink-0">
-            <a href="/workout" class="px-5 py-2.5 rounded-xl bg-blue-600/10 border border-blue-500/20 text-[9px] font-black text-blue-400 uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all whitespace-nowrap">
+            <a href="/workout" class="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600/15 border border-blue-500/30 text-[11px] font-black text-blue-300 uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-colors whitespace-nowrap">
               {weeklyDigest.sessionsThisWeek === 0 ? "Empezar Semana →" : "Seguir →"}
             </a>
           </div>
@@ -237,8 +245,8 @@ const lastCompletedAt = todaySessionData?.completedAt
 
     {/* Línea Divisora Técnica */}
     <div class="flex items-center gap-4">
-      <h2 class="text-[9px] font-black text-white/20 uppercase tracking-[0.4em] whitespace-nowrap">TELEMETRÍA DE RENDIMIENTO</h2>
-      <div class="flex-grow h-[1px] bg-white/5"></div>
+      <h2 class="text-[11px] font-black text-white/60 uppercase tracking-[0.35em] whitespace-nowrap">TELEMETRÍA DE RENDIMIENTO</h2>
+      <div class="flex-grow h-[1px] bg-white/10"></div>
     </div>
 
     {/* Resumen de Rendimiento (Cards de Stats) */}
@@ -250,66 +258,66 @@ const lastCompletedAt = todaySessionData?.completedAt
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
       {/* Fuel Lab Intelligence */}
-      <div class="p-8 rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 relative overflow-hidden group hover:border-orange-500/30 transition-all flex flex-col justify-between">
-         <div class="text-[9px] font-black text-orange-500 tracking-widest uppercase mb-10">LABORATORIO DE COMBUSTIBLE</div>
+      <div class="p-8 rounded-[2rem] bg-[#0A0A0B] border border-white/10 relative overflow-hidden group hover:border-orange-500/30 transition-colors flex flex-col justify-between">
+         <div class="text-[11px] font-black text-orange-400 tracking-widest uppercase mb-8">LABORATORIO DE COMBUSTIBLE</div>
          <div class="space-y-6">
             <div class="flex justify-between items-end">
                <div class="space-y-1">
                   <div class="text-4xl font-black text-white tabular-nums">{nutritionTotals.kcal}</div>
-                  <div class="text-[9px] font-black text-white/30 tracking-widest uppercase">KCAL REGISTRADAS</div>
+                  <div class="text-[11px] font-black text-white/55 tracking-widest uppercase">KCAL REGISTRADAS</div>
                </div>
                <div class="text-right space-y-1">
                   <div class="text-xl font-black text-emerald-400 tabular-nums">{nutritionTotals.prot}G</div>
-                  <div class="text-[9px] font-black text-white/30 tracking-widest uppercase">PROT</div>
+                  <div class="text-[11px] font-black text-white/55 tracking-widest uppercase">PROT</div>
                </div>
             </div>
-            <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-               <div class="h-full bg-gradient-to-r from-orange-600 to-orange-400" style={`width: ${Math.min(100, (nutritionTotals.kcal/2800)*100)}%`}></div>
+            <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+               <div class="h-full bg-gradient-to-r from-orange-600 to-orange-400" style={`width: ${Math.min(100, (nutritionTotals.kcal / targetCalories) * 100)}%`}></div>
             </div>
-            <a href="/nutrition" class="block text-center py-3 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black text-white/60 uppercase tracking-widest hover:text-white hover:bg-orange-500/10 transition-all">ACCEDER AL LABORATORIO →</a>
+            <a href="/nutrition" class="flex items-center justify-center min-h-[44px] py-3 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black text-white/75 uppercase tracking-widest hover:text-white hover:bg-orange-500/15 transition-colors">ACCEDER AL LABORATORIO →</a>
          </div>
       </div>
 
       {/* Progress Lab Intelligence */}
-      <div class="p-8 rounded-[2.5rem] bg-[#0A0A0B] border border-white/10 relative overflow-hidden group hover:border-emerald-500/30 transition-all flex flex-col justify-between">
-         <div class="text-[9px] font-black text-emerald-500 tracking-widest uppercase mb-10">ANÁLISIS DE SIMETRÍA</div>
+      <div class="p-8 rounded-[2rem] bg-[#0A0A0B] border border-white/10 relative overflow-hidden group hover:border-emerald-500/30 transition-colors flex flex-col justify-between">
+         <div class="text-[11px] font-black text-emerald-400 tracking-widest uppercase mb-8">ANÁLISIS DE SIMETRÍA</div>
          <div class="space-y-6">
             {lastMeasurement ? (
               <div class="space-y-6">
                 <div class="flex justify-between items-center px-4">
                    <div class="text-center flex-1">
-                      <div class="text-3xl font-black text-white">{lastMeasurement.armLeftCm || "--"}</div>
-                      <div class="text-[8px] font-black text-white/20 uppercase tracking-widest">BRAZO IZQ</div>
+                      <div class="text-3xl font-black text-white tabular-nums">{lastMeasurement.armLeftCm || "--"}</div>
+                      <div class="text-[11px] font-black text-white/55 uppercase tracking-widest">BRAZO IZQ</div>
                    </div>
                    <div class="w-[1px] h-8 bg-white/10"></div>
                    <div class="text-center flex-1">
-                      <div class="text-3xl font-black text-white">{lastMeasurement.armRightCm || "--"}</div>
-                      <div class="text-[8px] font-black text-white/20 uppercase tracking-widest">BRAZO DER</div>
+                      <div class="text-3xl font-black text-white tabular-nums">{lastMeasurement.armRightCm || "--"}</div>
+                      <div class="text-[11px] font-black text-white/55 uppercase tracking-widest">BRAZO DER</div>
                    </div>
                 </div>
-                <div class="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-center">
-                   <span class="text-[8px] font-black text-emerald-400 uppercase tracking-[0.2em]">Δ DIFERENCIA: {Math.abs(Number(lastMeasurement.armLeftCm || 0) - Number(lastMeasurement.armRightCm || 0)).toFixed(1)} CM</span>
+                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-center">
+                   <span class="text-[11px] font-black text-emerald-300 uppercase tracking-[0.18em] tabular-nums">Δ DIFERENCIA: {Math.abs(Number(lastMeasurement.armLeftCm || 0) - Number(lastMeasurement.armRightCm || 0)).toFixed(1)} CM</span>
                 </div>
               </div>
             ) : (
-              <div class="py-10 text-center text-white/10 font-black uppercase text-[9px] tracking-widest">Escáner Requerido</div>
+              <div class="py-10 text-center text-white/55 font-black uppercase text-xs tracking-widest">Escáner Requerido</div>
             )}
-            <a href="/progress" class="block text-center py-4 rounded-xl bg-white/5 border border-white/10 text-[9px] font-black text-white/60 uppercase tracking-widest hover:text-white hover:bg-emerald-500/10 transition-all">ACCEDER AL ESCÁNER →</a>
+            <a href="/progress" class="flex items-center justify-center min-h-[44px] py-3 rounded-xl bg-white/5 border border-white/10 text-[11px] font-black text-white/75 uppercase tracking-widest hover:text-white hover:bg-emerald-500/15 transition-colors">ACCEDER AL ESCÁNER →</a>
          </div>
       </div>
 
       {/* Action Center */}
-      <div class="group relative p-[1px] rounded-[2.5rem] bg-gradient-to-b from-blue-500/50 via-blue-500/10 to-transparent shadow-xl flex flex-col h-full">
-         <div class="relative flex-grow p-8 rounded-[2.4rem] bg-[#0A0A0B] flex flex-col justify-between overflow-hidden">
+      <div class="group relative p-[1px] rounded-[2rem] bg-gradient-to-b from-blue-500/50 via-blue-500/10 to-transparent shadow-xl flex flex-col h-full">
+         <div class="relative flex-grow p-8 rounded-[1.95rem] bg-[#0A0A0B] flex flex-col justify-between overflow-hidden">
             <div class="absolute top-0 right-0 w-48 h-48 bg-blue-600/10 blur-[80px] -z-10"></div>
             <div class="space-y-4">
-               <div class="inline-flex px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-500/30 text-[8px] font-black text-blue-400 uppercase tracking-widest">READY TO LOG</div>
+               <div class="inline-flex px-2.5 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-[11px] font-black text-blue-300 uppercase tracking-widest">READY TO LOG</div>
                <h3 class="text-3xl font-black text-white uppercase tracking-tighter leading-none mt-1">FORJAR<br/>AHORA</h3>
-               <p class="text-[9px] font-bold text-white/30 uppercase tracking-widest">EJECUCIÓN DE SESIÓN EN COMBAT MODE</p>
+               <p class="text-[11px] font-bold text-white/60 uppercase tracking-widest">EJECUCIÓN DE SESIÓN EN COMBAT MODE</p>
             </div>
-            <a href="/workout" class="mt-8 w-full py-5 rounded-xl bg-blue-600 text-white font-black uppercase tracking-[0.3em] text-[10px] text-center shadow-xl shadow-blue-600/20 hover:bg-blue-500 transition-all active:scale-95 flex items-center justify-center gap-2">
+            <a href="/workout" class="mt-8 w-full min-h-[48px] py-4 rounded-xl bg-blue-600 text-white font-black uppercase tracking-[0.25em] text-xs text-center shadow-xl shadow-blue-600/20 hover:bg-blue-500 transition-colors active:scale-95 flex items-center justify-center gap-2">
               <span>INICIAR</span>
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
             </a>
          </div>
       </div>

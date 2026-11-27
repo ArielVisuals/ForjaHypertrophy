@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Allow: /ejercicios
+Allow: /privacy
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /workout
+Disallow: /program
+Disallow: /progress
+Disallow: /nutrition
+Disallow: /settings
+Disallow: /coach
+Disallow: /onboarding
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+
+Sitemap: https://forja-hypertrophy.vercel.app/sitemap.xml

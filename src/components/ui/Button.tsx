@@ -1,5 +1,5 @@
 /**
- * Button - Componente de botón profesional con variantes
+ * Button - Componente de botón con variantes del Design System FORJA
  */
 
 import { cn } from "@/lib/utils";
@@ -28,23 +28,21 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    "inline-flex items-center justify-center gap-2 font-semibold rounded-[--radius-lg] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[--color-bg-primary]";
+    "inline-flex items-center justify-center gap-2 font-bold rounded-xl transition-colors duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0B]";
 
   const variantStyles = {
-    primary:
-      "btn-primary focus:ring-[--color-accent-primary]",
-    secondary:
-      "btn-secondary focus:ring-[--color-border-hover]",
+    primary: "btn-primary",
+    secondary: "btn-secondary",
     ghost:
-      "bg-transparent text-[--color-text-secondary] hover:text-[--color-text-primary] hover:bg-[--color-bg-card] active:scale-95",
+      "bg-transparent text-white/70 hover:text-white hover:bg-white/[0.06]",
     danger:
-      "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-500 hover:to-red-600 shadow-lg shadow-red-500/25 hover:shadow-xl hover:shadow-red-500/40 active:scale-95 focus:ring-red-500",
+      "bg-red-600 text-white border border-red-500/40 hover:bg-red-500",
   };
 
   const sizeStyles = {
-    sm: "px-4 py-2 text-sm",
-    md: "px-6 py-3 text-base",
-    lg: "px-8 py-4 text-lg",
+    sm: "min-h-[40px] px-4 py-2 text-xs",
+    md: "min-h-[44px] px-6 py-3 text-sm",
+    lg: "min-h-[48px] px-8 py-4 text-base",
   };
 
   const widthStyles = fullWidth ? "w-full" : "";
@@ -67,6 +65,7 @@ export function Button({
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
+          aria-hidden="true"
         >
           <circle
             className="opacity-25"

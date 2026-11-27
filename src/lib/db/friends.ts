@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { avatarUrlSql } from "@/lib/db/helpers";
 import { friendships, users, personalRecords, exercises } from "@/lib/db/schema";
 import { eq, or, and, ne } from "drizzle-orm";
 
@@ -75,7 +76,7 @@ export async function getFriends(userId: string) {
       id: users.id,
       displayName: users.displayName,
       username: users.username,
-      avatarUrl: users.avatarUrl,
+      avatarUrl: avatarUrlSql(),
       bio: users.bio,
     })
     .from(friendships)
@@ -103,7 +104,7 @@ export async function getPendingRequests(userId: string) {
       id: users.id,
       displayName: users.displayName,
       username: users.username,
-      avatarUrl: users.avatarUrl,
+      avatarUrl: avatarUrlSql(),
       requestedAt: friendships.createdAt,
     })
     .from(friendships)
@@ -122,7 +123,7 @@ export async function getSentRequests(userId: string) {
       id: users.id,
       displayName: users.displayName,
       username: users.username,
-      avatarUrl: users.avatarUrl,
+      avatarUrl: avatarUrlSql(),
       sentAt: friendships.createdAt,
     })
     .from(friendships)
@@ -163,7 +164,7 @@ export async function searchUsersByUsername(query: string, currentUserId: string
       id: users.id,
       displayName: users.displayName,
       username: users.username,
-      avatarUrl: users.avatarUrl,
+      avatarUrl: avatarUrlSql(),
     })
     .from(users)
     .where(and(ne(users.id, currentUserId)))
@@ -186,7 +187,7 @@ export async function getPublicProfile(username: string, viewerId?: string) {
       id: users.id,
       displayName: users.displayName,
       username: users.username,
-      avatarUrl: users.avatarUrl,
+      avatarUrl: avatarUrlSql(),
       bio: users.bio,
     })
     .from(users)

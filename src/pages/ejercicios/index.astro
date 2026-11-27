@@ -1,0 +1,242 @@
+---
+import MainLayout from "@/layouts/MainLayout.astro";
+import { db } from "@/lib/db";
+import { exercises } from "@/lib/db/schema";
+import { MUSCLE_GROUP_LABELS } from "@/lib/constants/programs";
+import { exerciseMediaUrl, EXERCISE_MEDIA_ATTRIBUTION } from "@/lib/constants/exerciseMedia";
+import { and, asc, count, eq, ilike, sql, type SQL } from "drizzle-orm";
+
+const PAGE_SIZE = 24;
+const ALLOWED_GROUPS = ["chest", "back", "legs", "shoulders", "arms", "core", "full_body", "cardio"] as const;
+
+const rawGroup = Astro.url.searchParams.get("grupo")?.trim() ?? "";
+const selectedGroup = (ALLOWED_GROUPS as readonly string[]).includes(rawGroup) ? rawGroup : "";
+const searchQuery = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+const rawPage = parseInt(Astro.url.searchParams.get("pagina") ?? "1", 10);
+const currentPage = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+
+const conditions: SQL[] = [];
+if (selectedGroup) conditions.push(eq(exercises.muscleGroup, selectedGroup));
+if (searchQuery) conditions.push(ilike(exercises.name, `%${searchQuery}%`));
+const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+let rows: {
+  id: string;
+  name: string;
+  muscleGroup: string;
+  equipment: string | null;
+  imageUrl: string | null;
+  gifUrl: string | null;
+  target: string | null;
+}[] = [];
+let totalCount = 0;
+
+try {
+  const [listRows, countRows] = await Promise.all([
+    db
+      .select({
+        id: exercises.id,
+        name: exercises.name,
+        muscleGroup: exercises.muscleGroup,
+        equipment: exercises.equipment,
+        imageUrl: exercises.imageUrl,
+        gifUrl: exercises.gifUrl,
+        target: exercises.target,
+      })
+      .from(exercises)
+      .where(whereClause)
+      .orderBy(sql`${exercises.gifUrl} IS NULL`, asc(exercises.name))
+      .limit(PAGE_SIZE)
+      .offset((currentPage - 1) * PAGE_SIZE),
+    db.select({ total: count() }).from(exercises).where(whereClause),
+  ]);
+  rows = listRows;
+  totalCount = Number(countRows[0]?.total ?? 0);
+} catch {
+  rows = [];
+  totalCount = 0;
+}
+
+const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+const groupLabel = selectedGroup ? (MUSCLE_GROUP_LABELS[selectedGroup] ?? selectedGroup) : null;
+const siteOrigin = (Astro.site?.toString() ?? "https://forja-hypertrophy.vercel.app").replace(/\/$/, "");
+
+const pageTitle = groupLabel
+  ? `Ejercicios de ${groupLabel} — Biblioteca Técnica`
+  : "Biblioteca de Ejercicios de Hipertrofia";
+const pageDescription = groupLabel
+  ? `Explora ejercicios de ${groupLabel.toLowerCase()} con guía técnica, músculo objetivo, equipamiento y pasos de ejecución.`
+  : "Catálogo técnico con más de 1,300 ejercicios de hipertrofia y fuerza: músculo objetivo, equipo e instrucciones paso a paso.";
+
+function buildPageUrl(opts: { grupo?: string; q?: string; pagina?: number }) {
+  const p = new URLSearchParams();
+  if (opts.grupo) p.set("grupo", opts.grupo);
+  if (opts.q) p.set("q", opts.q);
+  if (opts.pagina && opts.pagina > 1) p.set("pagina", String(opts.pagina));
+  const qs = p.toString();
+  return qs ? `/ejercicios?${qs}` : "/ejercicios";
+}
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": pageTitle,
+  "description": pageDescription,
+  "url": `${siteOrigin}/ejercicios`,
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "FORJA Hypertrophy",
+    "url": siteOrigin,
+  },
+};
+---
+
+<MainLayout title={pageTitle} description={pageDescription} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
+    <!-- Header -->
+    <div class="space-y-4">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs font-bold text-white/60">
+        <a href="/" class="hover:text-white transition-colors">Inicio</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-white">Ejercicios</span>
+      </nav>
+      <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight text-balance">
+        {groupLabel ? `Ejercicios de ${groupLabel}` : "Biblioteca de Hierro"}
+      </h1>
+      <p class="text-sm sm:text-base text-white/70 max-w-3xl leading-relaxed">
+        Catálogo técnico con músculo objetivo, equipamiento e instrucciones paso a paso para ejecutar cada movimiento con precisión.
+      </p>
+    </div>
+
+    <!-- Search + Muscle Filters (URL-backed) -->
+    <div class="space-y-4">
+      <form method="get" action="/ejercicios" class="flex flex-col sm:flex-row gap-3">
+        {selectedGroup && <input type="hidden" name="grupo" value={selectedGroup} />}
+        <div class="flex-1">
+          <label for="exercise-search" class="sr-only">Buscar ejercicio por nombre</label>
+          <input
+            id="exercise-search"
+            type="search"
+            name="q"
+            value={searchQuery}
+            placeholder="Buscar ejercicio (ej. Press banca, Sentadilla…)"
+            class="w-full min-h-[44px] rounded-xl bg-white/[0.04] border border-white/15 px-4 py-3 text-sm font-semibold text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          />
+        </div>
+        <button
+          type="submit"
+          class="min-h-[44px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase tracking-widest transition-colors cursor-pointer"
+        >
+          Buscar
+        </button>
+      </form>
+
+      <div class="flex flex-wrap gap-2" role="navigation" aria-label="Filtrar por grupo muscular">
+        <a
+          href={buildPageUrl({ q: searchQuery })}
+          class={`inline-flex items-center min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors ${
+            !selectedGroup
+              ? "bg-blue-600 border-blue-500 text-white"
+              : "bg-white/[0.03] border-white/10 text-white/70 hover:text-white hover:border-white/25"
+          }`}
+        >
+          Todos
+        </a>
+        {ALLOWED_GROUPS.map((g) => (
+          <a
+            href={buildPageUrl({ grupo: g, q: searchQuery })}
+            class={`inline-flex items-center min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-colors ${
+              selectedGroup === g
+                ? "bg-blue-600 border-blue-500 text-white"
+                : "bg-white/[0.03] border-white/10 text-white/70 hover:text-white hover:border-white/25"
+            }`}
+          >
+            {MUSCLE_GROUP_LABELS[g] ?? g}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- Results Count -->
+    <div class="flex items-center justify-between text-xs font-bold text-white/60 border-b border-white/10 pb-3">
+      <span class="tabular-nums">{totalCount} ejercicios encontrados</span>
+      <span class="tabular-nums">Página {currentPage} de {totalPages}</span>
+    </div>
+
+    <!-- Grid -->
+    {rows.length === 0 ? (
+      <div class="p-12 rounded-2xl bg-[#0A0A0B] border border-white/10 text-center space-y-3">
+        <p class="text-base font-bold text-white">No hay ejercicios disponibles para esta búsqueda</p>
+        <p class="text-sm text-white/65">Prueba otro término o restablece los filtros del catálogo.</p>
+        <a
+          href="/ejercicios"
+          class="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-xl bg-white/10 text-white text-xs font-black uppercase tracking-wider hover:bg-white/15 transition-colors"
+        >
+          Ver catálogo completo
+        </a>
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {rows.map((ex) => {
+          const thumb = exerciseMediaUrl(ex.imageUrl ?? ex.gifUrl);
+          return (
+            <a
+              href={`/ejercicios/${ex.id}`}
+              class="group p-5 rounded-2xl bg-[#0A0A0B] border border-white/10 hover:border-blue-500/40 transition-colors flex items-center gap-4"
+            >
+              {thumb ? (
+                <img
+                  src={thumb}
+                  alt={ex.name}
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  class="w-16 h-16 rounded-xl bg-white object-contain shrink-0 p-1"
+                />
+              ) : (
+                <div class="w-16 h-16 rounded-xl bg-white/[0.05] border border-white/10 shrink-0 flex items-center justify-center text-xs font-black text-white/50">
+                  FORJA
+                </div>
+              )}
+              <div class="min-w-0 flex-1 space-y-1">
+                <h2 class="text-base font-bold text-white group-hover:text-blue-400 transition-colors truncate">
+                  {ex.name}
+                </h2>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-white/65">
+                  <span class="font-semibold text-blue-300">{MUSCLE_GROUP_LABELS[ex.muscleGroup] ?? ex.muscleGroup}</span>
+                  {ex.equipment && <span>· {ex.equipment}</span>}
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    )}
+
+    <!-- Pagination -->
+    {totalPages > 1 && (
+      <nav aria-label="Paginación de ejercicios" class="flex items-center justify-center gap-3 pt-4">
+        {currentPage > 1 && (
+          <a
+            href={buildPageUrl({ grupo: selectedGroup, q: searchQuery, pagina: currentPage - 1 })}
+            class="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-white hover:bg-white/10 transition-colors"
+          >
+            ← Anterior
+          </a>
+        )}
+        {currentPage < totalPages && (
+          <a
+            href={buildPageUrl({ grupo: selectedGroup, q: searchQuery, pagina: currentPage + 1 })}
+            class="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-500 transition-colors"
+          >
+            Siguiente →
+          </a>
+        )}
+      </nav>
+    )}
+
+    <p class="text-xs text-white/55 text-center pt-4">
+      {EXERCISE_MEDIA_ATTRIBUTION}
+    </p>
+  </div>
+</MainLayout>

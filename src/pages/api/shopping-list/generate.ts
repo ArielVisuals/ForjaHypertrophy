@@ -3,11 +3,19 @@ import { db } from "@/lib/db";
 import { shoppingLists, shoppingListItems, mealPlans, mealPlanMeals } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { requireUser } from "@/lib/auth";
-import { generateShoppingList, type ShoppingListItemRaw } from "@/lib/gemini";
+import { isRateLimited } from "@/lib/rateLimit";
+import { generateShoppingList, type ShoppingListItemRaw } from "@/lib/ai";
 
 export const POST: APIRoute = async (context) => {
   const user = await requireUser(context);
   if (user instanceof Response) return user;
+
+  if (isRateLimited(`ai-shopping:${user.id}`, 10, 60 * 60 * 1000)) {
+    return new Response(JSON.stringify({ error: "Límite de generaciones por hora alcanzado. Intenta más tarde." }), {
+      status: 429,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
   try {
     const data = await context.request.json();

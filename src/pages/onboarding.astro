@@ -9,7 +9,7 @@ if (!user) return Astro.redirect("/");
 if (user.onboardingCompleted || user.role === "coach") return Astro.redirect("/dashboard");
 ---
 
-<MainLayout title="Evaluacion Inicial" description="Cuestionario de evaluacion inicial. Tu entrenador lo usara para diseñar tu plan." showHeader={false}>
+<MainLayout title="Evaluación Inicial" description="Cuestionario de evaluación inicial. Tu entrenador lo usará para diseñar tu plan." showHeader={false} noindex={true}>
   <div class="relative px-4 sm:px-6 lg:px-8 py-6 md:py-10 pb-16">
     <OnboardingForm client:load />
   </div>
